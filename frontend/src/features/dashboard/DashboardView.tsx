@@ -29,6 +29,7 @@ import { DifficultyBadge } from '../../components/shared/StatusBadge.js';
 
 interface DashboardViewProps {
   user: AuthUser;
+  platformMode: 'all' | ConnectedProfile['platformId'];
   profiles: ConnectedProfile[];
   analytics: AnalyticsOverview | null;
   recommendations: RecommendationItem[];
@@ -48,6 +49,7 @@ const SECTION_LABELS: Record<DashboardSectionId, string> = {
 
 export function DashboardView({
   user,
+  platformMode,
   profiles,
   analytics,
   recommendations,
@@ -93,6 +95,11 @@ export function DashboardView({
     );
   }
 
+  const scopedCatalogStarter =
+    platformMode === 'all'
+      ? SEED_PROBLEMS
+      : SEED_PROBLEMS.filter((p) => p.platformId === platformMode);
+
   const queueItems =
     recommendations.length > 0
       ? recommendations.slice(0, 4).map((r) => ({
@@ -101,14 +108,14 @@ export function DashboardView({
           reasons: r.reasons,
           badge: r.problem.expectedTimeComplexity,
         }))
-      : SEED_PROBLEMS.slice(0, 4).map((p) => ({
+      : scopedCatalogStarter.slice(0, 4).map((p) => ({
           problem: p,
           subtitle: p.algorithms[0] ?? 'Core DSA',
           reasons: [p.summary],
           badge: p.expectedTimeComplexity,
         }));
 
-  const activeItem = queueItems[selectedQueueIdx] ?? queueItems[0]!;
+  const activeItem = queueItems[selectedQueueIdx] ?? queueItems[0];
 
   const now = new Date();
   const displayDate = new Date(
@@ -506,6 +513,7 @@ export function DashboardView({
                   </button>
                 </div>
 
+                {activeItem ? (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-0 rounded-[20px] overflow-hidden border border-[#E7E2D8] bg-[#FAF8F3]">
                   <div className="md:col-span-6 p-3 space-y-2">
                     {queueItems.map((item, idx) => {
@@ -594,6 +602,11 @@ export function DashboardView({
                     </div>
                   </div>
                 </div>
+                ) : (
+                  <div className="rounded-[20px] border border-[#E7E2D8] bg-[#FAF8F3] p-5 text-[13px] text-[#5C5E63]">
+                    No problems available for this platform filter yet.
+                  </div>
+                )}
               </section>
             )
           )}

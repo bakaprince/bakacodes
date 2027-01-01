@@ -342,6 +342,9 @@ export function ProblemDiscoveryView({
                 { id: 'leetcode', label: 'LC' },
                 { id: 'codeforces', label: 'CF' },
                 { id: 'atcoder', label: 'AC' },
+                { id: 'hackerrank', label: 'HR' },
+                { id: 'codechef', label: 'CC' },
+                { id: 'geeksforgeeks', label: 'GFG' },
               ].map((pl) => (
                 <button
                   key={pl.id || 'all'}

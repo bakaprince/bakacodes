@@ -255,6 +255,7 @@ export function App() {
         {activeSection === 'dashboard' && (
           <DashboardView
             user={user}
+            platformMode={platformMode}
             profiles={scopedProfiles}
             analytics={scopedAnalytics}
             recommendations={scopedRecommendations}
