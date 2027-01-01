@@ -7,6 +7,7 @@ import { api } from '../../services/api.js';
 interface AuthViewProps {
   initialError?: string | null;
   isExchanging?: boolean;
+  onOpenPrivacy: () => void;
 }
 
 function GoogleMark() {
@@ -32,7 +33,11 @@ function GoogleMark() {
   );
 }
 
-export function AuthView({ initialError = null, isExchanging = false }: AuthViewProps) {
+export function AuthView({
+  initialError = null,
+  isExchanging = false,
+  onOpenPrivacy,
+}: AuthViewProps) {
   const [popupOpen, setPopupOpen] = useState(false);
   const popupTimerRef = useRef<number | null>(null);
 
@@ -82,7 +87,7 @@ export function AuthView({ initialError = null, isExchanging = false }: AuthView
   const busy = popupOpen || isExchanging;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-[100dvh] overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
       <AmbientBackground />
 
       <div className="animate-rise-up relative z-10 w-full max-w-[920px] grid grid-cols-1 md:grid-cols-12 rounded-[24px] overflow-hidden border border-[#DDD7CB] bg-[#FAF8F3] shadow-xl">
@@ -159,9 +164,18 @@ export function AuthView({ initialError = null, isExchanging = false }: AuthView
             </button>
           </div>
 
-          <p className="mt-5 text-[12px] leading-[18px] text-[#75777E]">
-            No coding platform passwords needed — we only sync your public handles.
-          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[12px] leading-[18px] text-[#75777E]">
+            <span>
+              No coding platform passwords needed — we only sync your public handles.
+            </span>
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="font-medium text-[#141517] underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+          </div>
         </div>
       </div>
     </div>

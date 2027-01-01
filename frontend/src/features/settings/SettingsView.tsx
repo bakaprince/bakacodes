@@ -193,7 +193,7 @@ export function SettingsView({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-      <aside className="md:col-span-3 space-y-1.5">
+      <aside className="md:col-span-3 flex md:flex-col gap-1.5 overflow-x-auto pb-1 md:pb-0">
         {(
           [
             { id: 'goals', label: 'Practice Goals' },
@@ -206,7 +206,7 @@ export function SettingsView({
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`w-full text-left rounded-full px-4 py-2 text-[13px] transition-colors cursor-pointer ${
+            className={`shrink-0 md:w-full text-left rounded-full px-4 py-2 text-[13px] transition-colors cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-[#141517] text-[#FAF8F3] font-medium'
                 : 'bg-[#FAF8F3] text-[#4E5056] border border-[#E7E2D8] hover:text-[#141517]'

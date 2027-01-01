@@ -424,6 +424,10 @@ export function App() {
       <AuthView
         initialError={authError}
         isExchanging={isExchangingOAuth}
+        onOpenPrivacy={() => {
+          window.history.pushState({ section: 'privacy' }, '', '/privacy');
+          setIsPrivacyPage(true);
+        }}
       />
     );
   }

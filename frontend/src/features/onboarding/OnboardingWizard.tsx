@@ -317,9 +317,9 @@ export function OnboardingWizard({
         : 'Public handles only — we save them to your account so your dashboard loads automatically next time.';
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-[100dvh] overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
       <AmbientBackground />
-      <div className="animate-step-forward relative z-10 w-full max-w-[720px] max-h-[min(560px,calc(100vh-2rem))] rounded-[24px] border border-[#DDD7CB] bg-[#FAF8F3] p-6 sm:p-8 shadow-xl flex flex-col">
+      <div className="animate-step-forward relative z-10 w-full max-w-[720px] max-h-[min(560px,calc(100dvh-2rem))] rounded-[24px] border border-[#DDD7CB] bg-[#FAF8F3] p-5 sm:p-8 shadow-xl flex flex-col">
         <div className="shrink-0 flex items-start justify-between gap-3 pb-5">
           <div>
             <span className="inline-block rounded-full bg-[#F5BCE0] px-3 py-0.5 font-mono text-[11px] font-semibold text-[#141517]">

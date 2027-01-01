@@ -8,7 +8,7 @@ interface NotFoundViewProps {
 
 export function NotFoundView({ onGoHome }: NotFoundViewProps) {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-[100dvh] overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
       <AmbientBackground />
 
       <div className="relative z-10 w-full max-w-[480px] rounded-[24px] border border-[#DDD7CB] bg-[#FAF8F3] p-7 sm:p-9 shadow-xl text-center space-y-5">

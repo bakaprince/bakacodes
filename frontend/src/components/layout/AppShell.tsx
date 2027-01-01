@@ -7,6 +7,7 @@ import {
   GitCompareArrows,
   LayoutDashboard,
   LogOut,
+  Search,
   Settings,
   Sparkles,
   UserCheck,
@@ -250,7 +251,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F1EA] text-[#141517] flex flex-col">
+    <div className="min-h-[100dvh] bg-[#F4F1EA] text-[#141517] flex flex-col">
       {/* Intelly-Style Floating Obsidian Sidebar (Tablet & Desktop >= 768px) */}
       <aside
         className={`animate-sidebar-enter hidden md:flex md:flex-col md:fixed md:top-3 md:bottom-3 md:left-3 rounded-[20px] bg-[#141517] text-[#FAF8F3] transition-[width] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] z-30 ${sidebarWidth}`}
@@ -306,8 +307,60 @@ export function AppShell({
         </div>
       </aside>
 
+      {/* Compact Mobile Top Header (< 768px) */}
+      <header className="sticky top-0 z-20 flex md:hidden items-center justify-between gap-2 bg-[#F4F1EA]/95 backdrop-blur-sm border-b border-[#E7E2D8] px-4 py-2.5">
+        <button
+          type="button"
+          onClick={() => onNavigate('dashboard')}
+          className="flex items-center gap-2 text-left cursor-pointer"
+          aria-label="Go to Dashboard"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#141517]">
+            <BakaLogo size={20} />
+          </span>
+          <span className="text-[16px] font-bold tracking-tight text-[#141517]">
+            bakacodes
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('analytics')}
+            aria-label="Statistics and reports"
+            className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+              activeSection === 'analytics'
+                ? 'border-[#141517] bg-[#141517] text-[#FAF8F3]'
+                : 'border-[#E7E2D8] bg-[#FAF8F3] text-[#141517]'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Search"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E7E2D8] bg-[#FAF8F3] text-[#141517]"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            aria-label="Settings"
+            className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+              activeSection === 'settings'
+                ? 'border-[#141517] bg-[#141517] text-[#FAF8F3]'
+                : 'border-[#E7E2D8] bg-[#FAF8F3] text-[#141517]'
+            }`}
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
       {/* Main Cream Workspace */}
-      <div className={`flex-1 flex flex-col min-w-0 pb-[64px] md:pb-0 ${mainPadding}`}>
+      <div className={`flex-1 flex flex-col min-w-0 pb-[78px] md:pb-0 ${mainPadding}`}>
         {/* Main Content Canvas */}
         <main
           style={{ animationDelay: '120ms' }}
@@ -320,7 +373,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar (< 768px) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-30 flex md:hidden h-[58px] items-center justify-around bg-[#141517] text-[#FAF8F3] px-1"
+        className="fixed bottom-0 inset-x-0 z-30 flex md:hidden min-h-[60px] pb-[env(safe-area-inset-bottom)] items-center justify-around bg-[#141517] text-[#FAF8F3] px-1 border-t border-[#242629]"
       >
         {MOBILE_TABS.map((tabId) => {
           const item = NAV_ITEMS.find((i) => i.id === tabId)!;
