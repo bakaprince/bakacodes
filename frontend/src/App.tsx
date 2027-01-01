@@ -8,7 +8,9 @@ import {
   type PlatformId,
   type ProblemRecord,
   type RecommendationItem,
+  type RevisionProblemItem,
   type UpdatePreferencesInput,
+  type UserPracticeLevel,
   type UserPreferences,
 } from '@bakacodes/shared';
 import { AppShell, type NavSection } from './components/layout/AppShell.js';
@@ -46,6 +48,9 @@ export function App() {
   const [profiles, setProfiles] = useState<ConnectedProfile[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
+  const [revisionProblems, setRevisionProblems] = useState<RevisionProblemItem[]>([]);
+  const [solvedCatalogProblems, setSolvedCatalogProblems] = useState<ProblemRecord[]>([]);
+  const [userLevel, setUserLevel] = useState<UserPracticeLevel>('beginner');
   const [hasConnectedProfiles, setHasConnectedProfiles] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -72,6 +77,9 @@ export function App() {
       setProfiles(profRes.profiles);
       setAnalytics(analyticsRes);
       setRecommendations(recRes.recommendations);
+      setRevisionProblems(recRes.revisionProblems);
+      setSolvedCatalogProblems(recRes.solvedCatalogProblems);
+      setUserLevel(recRes.userLevel);
       setHasConnectedProfiles(recRes.hasConnectedProfiles);
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 401) {
@@ -263,6 +271,7 @@ export function App() {
         {activeSection === 'similar' && (
           <SimilarProblemsView
             selectedProblemId={similarProblemId}
+            solvedCatalogProblems={solvedCatalogProblems}
             onSelectProblem={setSimilarProblemId}
           />
         )}
@@ -270,8 +279,10 @@ export function App() {
         {activeSection === 'recommendations' && (
           <RecommendationsView
             hasConnectedProfiles={hasConnectedProfiles}
+            userLevel={userLevel}
             profiles={profiles}
             recommendations={recommendations}
+            revisionProblems={revisionProblems}
             isLoading={isLoading}
             onNavigate={setActiveSection}
             onInspectSimilar={handleInspectSimilar}

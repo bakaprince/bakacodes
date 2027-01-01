@@ -45,6 +45,19 @@ export interface RecommendationItem {
   basedOn: string[];
 }
 
+export type UserPracticeLevel = 'beginner' | 'intermediate' | 'advanced';
+
+export interface RevisionProblemItem {
+  id: string;
+  platformId: PlatformId;
+  problemTitle: string;
+  problemUrl: string | null;
+  submittedAt: string;
+  verdict: string;
+  topics: string[];
+  catalogProblem: ProblemRecord | null;
+}
+
 export interface TopicStat {
   topic: string;
   solvedCount: number;

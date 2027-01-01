@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { SEED_PROBLEMS, type SimilarProblemMatch } from '@bakacodes/shared';
+import {
+  SEED_PROBLEMS,
+  type ProblemRecord,
+  type SimilarProblemMatch,
+} from '@bakacodes/shared';
 import { api, type SimilarProblemsResponse } from '../../services/api.js';
 import { PlatformDotLabel } from '../../components/icons/platforms/PlatformIcon.js';
 import { DifficultyBadge } from '../../components/shared/StatusBadge.js';
@@ -9,19 +13,32 @@ import { IndexedHeader } from '../../components/shared/IndexedHeader.js';
 
 interface SimilarProblemsViewProps {
   selectedProblemId: string;
+  solvedCatalogProblems: ProblemRecord[];
   onSelectProblem: (id: string) => void;
 }
 
 export function SimilarProblemsView({
   selectedProblemId,
+  solvedCatalogProblems,
   onSelectProblem,
 }: SimilarProblemsViewProps) {
   const [data, setData] = useState<SimilarProblemsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [excludeSamePlatform, setExcludeSamePlatform] = useState(false);
+  const [excludeSamePlatform, setExcludeSamePlatform] = useState(true);
   const [minThreshold, setMinThreshold] = useState(22);
   const [activeMatch, setActiveMatch] = useState<SimilarProblemMatch | null>(null);
+
+  // If user has solved catalog problems and current anchor isn't set to one of them, default to their first solved problem
+  useEffect(() => {
+    if (
+      solvedCatalogProblems.length > 0 &&
+      selectedProblemId === 'lc-875' &&
+      !solvedCatalogProblems.some((p) => p.id === selectedProblemId)
+    ) {
+      onSelectProblem(solvedCatalogProblems[0]!.id);
+    }
+  }, [solvedCatalogProblems, selectedProblemId, onSelectProblem]);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +103,28 @@ export function SimilarProblemsView({
             </p>
           </div>
 
-          <div className="lg:w-80">
+          <div className="lg:w-96 space-y-1.5">
+            {solvedCatalogProblems.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pb-1">
+                <span className="font-mono text-[10px] uppercase text-[#5C5E63] self-center mr-1">
+                  Your Solved:
+                </span>
+                {solvedCatalogProblems.slice(0, 5).map((sp) => (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => onSelectProblem(sp.id)}
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+                      selectedProblemId === sp.id
+                        ? 'bg-[#141517] text-[#FAF8F3]'
+                        : 'bg-[#F5BCE0]/60 text-[#141517] hover:bg-[#F5BCE0]'
+                    }`}
+                  >
+                    {sp.title}
+                  </button>
+                ))}
+              </div>
+            )}
             <label htmlFor="anchor-select" className="sr-only">
               Change anchor problem
             </label>

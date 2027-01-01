@@ -3,6 +3,7 @@ import { SEED_PROBLEMS, type ConnectedProfile } from '@bakacodes/shared';
 import { findSimilarProblems } from '../similarity/similarity.engine.js';
 import { generateRecommendations } from '../recommendations/recommendation.engine.js';
 import { buildAnalyticsOverview } from '../analytics/analytics.engine.js';
+import { extractUserSolvedState } from '../solved-state.js';
 
 describe('Similarity Engine', () => {
   it('matches conceptual binary-search-on-answer problems across platforms with reasons', () => {
@@ -89,6 +90,59 @@ describe('Recommendation Engine', () => {
       expect(rec.reasons.length).toBeGreaterThan(0);
       expect(rec.score).toBeGreaterThan(0);
     }
+  });
+
+  it('matches LeetCode titleSlug (two-sum) into solvedCatalogProblems & revisionProblems and excludes it from recommendations', () => {
+    const lcProfile: ConnectedProfile = {
+      id: 'prof-lc',
+      platformId: 'leetcode',
+      username: 'lc_user',
+      displayName: 'LC User',
+      profileUrl: 'https://leetcode.com/u/lc_user/',
+      avatarUrl: null,
+      connectionStatus: 'connected',
+      lastSyncedAt: '2027-01-01T00:00:00.000Z',
+      lastError: null,
+      isDemo: false,
+      createdAt: '2027-01-01T00:00:00.000Z',
+      statistics: {
+        connectedProfileId: 'prof-lc',
+        rating: null,
+        maxRating: null,
+        rankLabel: null,
+        solvedCount: 10,
+        easySolved: 8,
+        mediumSolved: 2,
+        hardSolved: 0,
+        submissionCount: 20,
+        contestCount: null,
+        fetchedAt: '2027-01-01T00:00:00.000Z',
+        freshness: 'live',
+      },
+      ratingHistory: [],
+      recentActivity: [
+        {
+          id: 'lc-sub-1',
+          platformId: 'leetcode',
+          problemId: 'two-sum',
+          problemTitle: 'Two Sum',
+          problemUrl: 'https://leetcode.com/problems/two-sum/',
+          verdict: 'AC',
+          language: null,
+          difficulty: null,
+          topics: [],
+          submittedAt: '2027-01-01T00:00:00.000Z',
+        },
+      ],
+    };
+
+    const solvedState = extractUserSolvedState([lcProfile], SEED_PROBLEMS);
+    expect(solvedState.level).toBe('beginner');
+    expect(solvedState.solvedCatalogProblems.some((p) => p.id === 'lc-1')).toBe(true);
+    expect(solvedState.revisionProblems.length).toBe(1);
+
+    const recs = generateRecommendations([lcProfile], SEED_PROBLEMS, 10);
+    expect(recs.some((r) => r.problem.id === 'lc-1')).toBe(false);
   });
 });
 

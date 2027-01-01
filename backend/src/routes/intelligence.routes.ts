@@ -4,6 +4,7 @@ import type { Env } from '../types/env.js';
 import { ProfileRepository } from '../database/repositories/profile.repository.js';
 import { generateRecommendations } from '../intelligence/recommendations/recommendation.engine.js';
 import { buildAnalyticsOverview } from '../intelligence/analytics/analytics.engine.js';
+import { extractUserSolvedState } from '../intelligence/solved-state.js';
 import { requireAuth, type AppVariables } from '../middleware/auth-guard.js';
 import { ok } from '../utils/response.js';
 
@@ -15,13 +16,17 @@ intelligenceRoutes.get('/recommendations', async (c) => {
   const user = c.get('user');
   const repo = new ProfileRepository(c.env.DB);
   const profiles = await repo.listProfiles(user.id);
+  const solvedState = extractUserSolvedState(profiles, SEED_PROBLEMS);
   const recommendations = generateRecommendations(profiles, SEED_PROBLEMS, 8);
 
   return ok(c, {
     hasConnectedProfiles: profiles.length > 0,
+    userLevel: solvedState.level,
     recommendations,
+    revisionProblems: solvedState.revisionProblems,
+    solvedCatalogProblems: solvedState.solvedCatalogProblems,
     methodology:
-      'Deterministic rule-based recommendations derived from verified solved counts, recent accepted activity, topic coverage, and difficulty progression.',
+      'Deterministic level-calibrated recommendations excluding all already-solved problems; Revision surfaces solved problems separately.',
   });
 });
 

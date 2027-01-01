@@ -3,6 +3,7 @@ import type {
   ProblemRecord,
   RecommendationItem,
 } from '@bakacodes/shared';
+import { extractUserSolvedState } from '../solved-state.js';
 
 const CORE_TOPICS = [
   'Binary Search',
@@ -28,52 +29,12 @@ export function generateRecommendations(
     return [];
   }
 
-  const solvedProblemKeys = new Set<string>();
-  const topicCounts = new Map<string, number>();
+  const solvedState = extractUserSolvedState(profiles, catalog);
+  const { level, totalSolved, solvedCatalogIds, topicCounts } = solvedState;
   const connectedPlatforms = new Set(profiles.map((p) => p.platformId));
 
-  for (const profile of profiles) {
-    for (const act of profile.recentActivity) {
-      const verdict = act.verdict.toUpperCase();
-      if (verdict === 'OK' || verdict === 'AC') {
-        if (act.problemId) {
-          solvedProblemKeys.add(`${profile.platformId}:${normalizeKey(act.problemId)}`);
-        }
-        solvedProblemKeys.add(normalizeKey(act.problemTitle));
-        for (const tag of act.topics) {
-          const key = normalizeKey(tag);
-          topicCounts.set(key, (topicCounts.get(key) ?? 0) + 1);
-        }
-      }
-    }
-  }
-
-  // Also enrich topic counts from catalog matches on recent activity
-  for (const problem of catalog) {
-    const matchedById = solvedProblemKeys.has(
-      `${problem.platformId}:${normalizeKey(problem.externalProblemId)}`
-    );
-    const matchedByTitle = solvedProblemKeys.has(normalizeKey(problem.title));
-    if (matchedById || matchedByTitle) {
-      for (const topic of problem.topics) {
-        const key = normalizeKey(topic);
-        topicCounts.set(key, (topicCounts.get(key) ?? 0) + 1);
-      }
-    }
-  }
-
-  const totalSolvedAcrossProfiles = profiles.reduce(
-    (sum, p) => sum + (p.statistics?.solvedCount ?? 0),
-    0
-  );
-
-  const candidates = catalog.filter((problem) => {
-    const byId = solvedProblemKeys.has(
-      `${problem.platformId}:${normalizeKey(problem.externalProblemId)}`
-    );
-    const byTitle = solvedProblemKeys.has(normalizeKey(problem.title));
-    return !byId && !byTitle;
-  });
+  // Strictly exclude all already-solved problems
+  const candidates = catalog.filter((problem) => !solvedCatalogIds.has(problem.id));
 
   const scored: RecommendationItem[] = [];
 
@@ -81,8 +42,8 @@ export function generateRecommendations(
     const reasons: string[] = [];
     const basedOn: string[] = [];
     let score = 40;
-    let category: RecommendationItem['category'] = 'weak_topic';
-    let headline = `Build coverage in ${problem.topics[0] ?? 'core DSA'}`;
+    let category: RecommendationItem['category'] = 'difficulty_progression';
+    let headline = `New ${problem.difficulty} problem for your ${level} level`;
 
     const problemTopicCounts = problem.topics.map((t) => ({
       topic: t,
@@ -92,28 +53,65 @@ export function generateRecommendations(
     const unpracticedTopics = problemTopicCounts.filter((t) => t.count === 0);
     const practicedTopics = problemTopicCounts.filter((t) => t.count > 0);
 
-    // Rule 1: Binary search on answer progression
-    if (
-      problem.algorithms.includes('Binary Search on Answer') &&
-      (topicCounts.get('binary search') ?? 0) >= 0
-    ) {
-      score += 28;
+    // Level-based difficulty calibration (never show solved problems)
+    if (level === 'beginner') {
+      if (problem.difficulty === 'easy') {
+        score += 24;
+        reasons.push(
+          `Calibrated for your Beginner level (${totalSolved} verified solved) to build core pattern fluency.`
+        );
+        basedOn.push('Level: Beginner (Easy)');
+      } else if (problem.difficulty === 'medium') {
+        score += 8;
+      } else {
+        score -= 18;
+      }
+    } else if (level === 'intermediate') {
+      if (problem.difficulty === 'medium') {
+        score += 24;
+        reasons.push(
+          `Calibrated for your Intermediate level (${totalSolved} verified solved) — new Medium challenge.`
+        );
+        basedOn.push('Level: Intermediate (Medium)');
+      } else if (problem.difficulty === 'hard') {
+        score += 10;
+      } else {
+        score -= 6;
+      }
+    } else {
+      if (problem.difficulty === 'hard') {
+        score += 26;
+        reasons.push(
+          `Calibrated for your Advanced level (${totalSolved} verified solved) — Hard-tier problem.`
+        );
+        basedOn.push('Level: Advanced (Hard)');
+      } else if (problem.difficulty === 'medium') {
+        score += 14;
+      } else {
+        score -= 15;
+      }
+    }
+
+    // Rule 2: Technique progression (e.g. Binary Search on Answer)
+    if (problem.algorithms.includes('Binary Search on Answer')) {
+      score += 20;
       category = 'next_technique';
-      headline = 'Advance from standard search to Binary Search on Answer';
+      headline = 'Advance to Binary Search on Answer';
       reasons.push(
         'Applies a monotonic feasibility predicate over the answer space rather than an explicit sorted array.'
       );
-      basedOn.push('Binary Search technique progression');
+      basedOn.push('Technique progression');
     }
 
-    // Rule 2: Weak or unpracticed core topic
+    // Rule 3: Weak or unpracticed core topic
     const weakCore = unpracticedTopics.find((t) =>
       CORE_TOPICS.some((core) => normalizeKey(core) === normalizeKey(t.topic))
     );
     if (weakCore) {
-      score += 22;
-      if (category === 'weak_topic') {
-        headline = `Strengthen under-practiced topic: ${weakCore.topic}`;
+      score += 18;
+      if (category === 'difficulty_progression') {
+        category = 'weak_topic';
+        headline = `New ${weakCore.topic} practice (unpractised gap)`;
       }
       reasons.push(
         `No recent accepted submissions detected in ${weakCore.topic} across your connected profiles.`
@@ -121,42 +119,18 @@ export function generateRecommendations(
       basedOn.push(`Topic gap: ${weakCore.topic}`);
     }
 
-    // Rule 3: Difficulty progression based on solved volume
-    if (totalSolvedAcrossProfiles < 50 && problem.difficulty === 'easy') {
-      score += 18;
-      category = 'difficulty_progression';
-      reasons.push('Calibrated for foundational pattern consolidation (Easy difficulty).');
-      basedOn.push(`Total verified solved: ${totalSolvedAcrossProfiles}`);
-    } else if (
-      totalSolvedAcrossProfiles >= 50 &&
-      totalSolvedAcrossProfiles < 250 &&
-      problem.difficulty === 'medium'
-    ) {
-      score += 18;
-      category = 'difficulty_progression';
-      reasons.push('Matches your current intermediate progression (Medium difficulty).');
-      basedOn.push(`Total verified solved: ${totalSolvedAcrossProfiles}`);
-    } else if (totalSolvedAcrossProfiles >= 250 && problem.difficulty === 'hard') {
-      score += 16;
-      category = 'difficulty_progression';
-      reasons.push('Challenges your established base with a Hard-tier variation.');
-      basedOn.push(`Total verified solved: ${totalSolvedAcrossProfiles}`);
-    }
-
     // Rule 4: Cross-platform bridge
     if (!connectedPlatforms.has(problem.platformId)) {
-      score += 8;
-      category = 'cross_platform_bridge';
+      score += 6;
       reasons.push(
         `Introduces ${problem.platformId} problem style (${problem.expectedTimeComplexity} target).`
       );
-      basedOn.push(`Cross-platform exposure: ${problem.platformId}`);
+      basedOn.push(`Cross-platform: ${problem.platformId}`);
     } else if (practicedTopics.length > 0) {
-      score += 10;
+      score += 8;
       reasons.push(
-        `Reinforces ${practicedTopics.map((p) => p.topic).join(', ')} with ${problem.techniques[0] ?? 'a new constraint profile'}.`
+        `Builds on your ${practicedTopics.map((p) => p.topic).join(', ')} base with ${problem.techniques[0] ?? 'new constraints'}.`
       );
-      basedOn.push(`Recent activity in ${practicedTopics[0]!.topic}`);
     }
 
     if (reasons.length === 0) {
@@ -165,7 +139,7 @@ export function generateRecommendations(
 
     scored.push({
       problem,
-      score: Math.min(99, score),
+      score: Math.min(99, Math.max(10, score)),
       category,
       headline,
       reasons,

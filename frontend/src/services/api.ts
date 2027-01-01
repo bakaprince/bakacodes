@@ -7,8 +7,10 @@ import type {
   PlatformId,
   ProblemRecord,
   RecommendationItem,
+  RevisionProblemItem,
   SimilarProblemMatch,
   UpdatePreferencesInput,
+  UserPracticeLevel,
   UserPreferences,
 } from '@bakacodes/shared';
 
@@ -121,7 +123,10 @@ export interface SimilarProblemsResponse {
 
 export interface RecommendationsResponse {
   hasConnectedProfiles: boolean;
+  userLevel: UserPracticeLevel;
   recommendations: RecommendationItem[];
+  revisionProblems: RevisionProblemItem[];
+  solvedCatalogProblems: ProblemRecord[];
   methodology: string;
 }
 
