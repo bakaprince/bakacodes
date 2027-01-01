@@ -1,0 +1,12 @@
+name = "bakacodes-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+ENVIRONMENT = "production"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bakacodes-db"
+database_id = "8dbb0c60-0d0f-4ac0-afb4-97307d8fa690"
+migrations_dir = "src/database/migrations"

@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+.vite/
+.wrangler/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+!.env.production
+.dev.vars
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
