@@ -263,6 +263,7 @@ export function App() {
         {activeSection === 'discover' && (
           <ProblemDiscoveryView
             initialTopic={discoveryTopic}
+            solvedProblemIds={solvedCatalogProblems.map((p) => p.id)}
             tableDensity={preferences.tableDensity}
             onInspectSimilar={handleInspectSimilar}
           />

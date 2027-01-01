@@ -16,12 +16,14 @@ import type { TableDensity } from '../settings/SettingsView.js';
 
 interface ProblemDiscoveryViewProps {
   initialTopic?: string;
+  solvedProblemIds: string[];
   tableDensity: TableDensity;
   onInspectSimilar: (problemId: string) => void;
 }
 
 export function ProblemDiscoveryView({
   initialTopic = '',
+  solvedProblemIds,
   tableDensity,
   onInspectSimilar,
 }: ProblemDiscoveryViewProps) {
@@ -46,6 +48,11 @@ export function ProblemDiscoveryView({
     setPage(1);
   }, [initialTopic]);
 
+  const excludeIdsParam = useMemo(
+    () => (solvedProblemIds.length > 0 ? solvedProblemIds.join(',') : undefined),
+    [solvedProblemIds]
+  );
+
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
@@ -57,6 +64,7 @@ export function ProblemDiscoveryView({
         platform: platform || undefined,
         difficulty: difficulty || undefined,
         topic: topic || undefined,
+        excludeIds: excludeIdsParam,
         sort: sort || undefined,
         page,
         limit: 12,
@@ -87,7 +95,7 @@ export function ProblemDiscoveryView({
     return () => {
       cancelled = true;
     };
-  }, [search, platform, difficulty, topic, sort, page]);
+  }, [search, platform, difficulty, topic, excludeIdsParam, sort, page]);
 
   useEffect(() => {
     if (!selectedProblem) {
@@ -394,7 +402,7 @@ export function ProblemDiscoveryView({
 
         <div className="flex items-center justify-between text-[11px] font-mono text-[#75777E]">
           <span>
-            {pagination?.total ?? 0} problems · j / k navigate · f similar
+            {pagination?.total ?? 0} unsolved problems · j / k navigate · f similar
           </span>
           {(search || platform || difficulty || topic) && (
             <button

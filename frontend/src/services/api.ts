@@ -184,6 +184,7 @@ export const api = {
     difficulty?: string;
     topic?: string;
     dataStructure?: string;
+    excludeIds?: string;
     sort?: string;
     page?: number;
     limit?: number;

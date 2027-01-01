@@ -28,6 +28,7 @@ export const ProblemFilterSchema = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
   topic: z.string().trim().max(64).optional(),
   dataStructure: z.string().trim().max(64).optional(),
+  excludeIds: z.string().trim().max(2000).optional(),
   sort: z.enum(['title', 'difficulty', 'rating_asc', 'rating_desc']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

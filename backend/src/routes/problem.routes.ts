@@ -24,9 +24,31 @@ problemRoutes.get('/', (c) => {
     );
   }
 
-  const { search, platform, difficulty, topic, dataStructure, sort, page, limit } = parsed.data;
+  const {
+    search,
+    platform,
+    difficulty,
+    topic,
+    dataStructure,
+    excludeIds,
+    sort,
+    page,
+    limit,
+  } = parsed.data;
 
   let filtered = [...SEED_PROBLEMS];
+
+  if (excludeIds) {
+    const excludedSet = new Set(
+      excludeIds
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
+    );
+    if (excludedSet.size > 0) {
+      filtered = filtered.filter((p) => !excludedSet.has(p.id));
+    }
+  }
 
   if (platform) {
     filtered = filtered.filter((p) => p.platformId === platform);
