@@ -294,6 +294,8 @@ Mobile usability is a requirement, not a future enhancement.
 
 ## 9. AI AGENT WORKFLOW
 
+Before any frontend implementation, read `SKILLS.md` and inspect relevant resources. Select only the tools and references that genuinely improve the requested feature. Do not blindly install dependencies or copy entire designs.
+
 Before implementing a feature:
 
 1. Inspect the existing repository.
