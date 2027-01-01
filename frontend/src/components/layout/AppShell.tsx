@@ -13,7 +13,13 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import type { AuthUser, ConnectedProfile } from '@bakacodes/shared';
+import {
+  PLATFORM_LIST,
+  type AuthUser,
+  type ConnectedProfile,
+  type PlatformId,
+} from '@bakacodes/shared';
+import { PLATFORM_DOT_COLORS } from '../icons/platforms/PlatformIcon.js';
 
 export type NavSection =
   | 'dashboard'
@@ -103,6 +109,8 @@ const MOBILE_TABS: NavSection[] = [
 interface AppShellProps {
   user: AuthUser;
   activeSection: NavSection;
+  platformMode: 'all' | PlatformId;
+  onSelectPlatformMode: (mode: 'all' | PlatformId) => void;
   onNavigate: (section: NavSection) => void;
   onOpenSearch: () => void;
   onLogout: () => void;
@@ -115,6 +123,8 @@ interface AppShellProps {
 export function AppShell({
   user,
   activeSection,
+  platformMode,
+  onSelectPlatformMode,
   onNavigate,
   onOpenSearch,
   onLogout,
@@ -328,34 +338,44 @@ export function AppShell({
 
       {/* Main Cream Workspace */}
       <div className={`flex-1 flex flex-col min-w-0 pb-[64px] md:pb-0 ${mainPadding}`}>
-        {/* Top Utility Bar: Circle-style Top Nav Tabs + Scoped Search + Account Pill */}
+        {/* Top Utility Bar: Platform Mode Switcher + Scoped Search + Account Pill */}
         <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-[#F4F1EA]/95 backdrop-blur-sm px-4 md:px-6 py-3.5">
-          {/* Top-Left: Distinct Workspace Tabs (Circle-inspired) */}
+          {/* Top-Left: Platform Modes */}
           <nav
-            aria-label="Quick workspace tabs"
-            className="hidden lg:flex items-center gap-1 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] p-1 shrink-0"
+            aria-label="Platform modes"
+            className="hidden lg:flex items-center gap-1 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] p-1 overflow-x-auto shrink-0"
           >
-            {(
-              [
-                { id: 'dashboard', label: 'OVERVIEW' },
-                { id: 'discover', label: 'CATALOG' },
-                { id: 'similar', label: 'SIMILARITY' },
-                { id: 'analytics', label: 'INSIGHTS' },
-              ] as const
-            ).map((tab) => {
-              const active = activeSection === tab.id;
+            <button
+              type="button"
+              onClick={() => onSelectPlatformMode('all')}
+              className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.04em] transition-colors ${
+                platformMode === 'all'
+                  ? 'bg-[#141517] text-[#FAF8F3]'
+                  : 'text-[#5C5E63] hover:text-[#141517]'
+              }`}
+            >
+              ALL
+            </button>
+            {PLATFORM_LIST.map((pl) => {
+              const active = platformMode === pl.id;
               return (
                 <button
-                  key={tab.id}
+                  key={pl.id}
                   type="button"
-                  onClick={() => onNavigate(tab.id)}
-                  className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.04em] transition-colors ${
+                  onClick={() => onSelectPlatformMode(pl.id)}
+                  title={pl.name}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.04em] transition-colors ${
                     active
                       ? 'bg-[#141517] text-[#FAF8F3]'
                       : 'text-[#5C5E63] hover:text-[#141517]'
                   }`}
                 >
-                  {tab.label}
+                  <span
+                    className="h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: PLATFORM_DOT_COLORS[pl.id] }}
+                    aria-hidden="true"
+                  />
+                  <span>{pl.shortName}</span>
                 </button>
               );
             })}

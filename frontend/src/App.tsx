@@ -30,6 +30,7 @@ import {
   getSessionToken,
   setSessionToken,
 } from './services/api.js';
+import { buildScopedAnalytics } from './utils/scope-analytics.js';
 
 export function App() {
   const [authChecking, setAuthChecking] = useState(true);
@@ -37,6 +38,7 @@ export function App() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [platformMode, setPlatformMode] = useState<'all' | PlatformId>('all');
   const [similarProblemId, setSimilarProblemId] = useState<string>('lc-875');
   const [discoveryTopic, setDiscoveryTopic] = useState<string>('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -213,11 +215,27 @@ export function App() {
     );
   }
 
+  const scopedProfiles =
+    platformMode === 'all'
+      ? profiles
+      : profiles.filter((p) => p.platformId === platformMode);
+  const scopedAnalytics = buildScopedAnalytics(profiles, analytics, platformMode);
+  const scopedRecommendations =
+    platformMode === 'all'
+      ? recommendations
+      : recommendations.filter((r) => r.problem.platformId === platformMode);
+  const scopedRevision =
+    platformMode === 'all'
+      ? revisionProblems
+      : revisionProblems.filter((r) => r.platformId === platformMode);
+
   return (
     <>
       <AppShell
         user={user}
         activeSection={activeSection}
+        platformMode={platformMode}
+        onSelectPlatformMode={setPlatformMode}
         onNavigate={setActiveSection}
         onOpenSearch={() => setSearchOpen(true)}
         onLogout={() => void handleLogout()}
@@ -237,9 +255,9 @@ export function App() {
         {activeSection === 'dashboard' && (
           <DashboardView
             user={user}
-            profiles={profiles}
-            analytics={analytics}
-            recommendations={recommendations}
+            profiles={scopedProfiles}
+            analytics={scopedAnalytics}
+            recommendations={scopedRecommendations}
             preferences={preferences}
             isLoading={isLoading}
             onNavigate={setActiveSection}
@@ -251,7 +269,7 @@ export function App() {
         {activeSection === 'profiles' && (
           <ProfilesView
             platforms={platforms}
-            profiles={profiles}
+            profiles={scopedProfiles}
             onConnect={async (pid, uname) => {
               await handleConnectProfile(pid, uname);
             }}
@@ -263,6 +281,7 @@ export function App() {
         {activeSection === 'discover' && (
           <ProblemDiscoveryView
             initialTopic={discoveryTopic}
+            platformMode={platformMode}
             solvedProblemIds={solvedCatalogProblems.map((p) => p.id)}
             tableDensity={preferences.tableDensity}
             onInspectSimilar={handleInspectSimilar}
@@ -281,9 +300,9 @@ export function App() {
           <RecommendationsView
             hasConnectedProfiles={hasConnectedProfiles}
             userLevel={userLevel}
-            profiles={profiles}
-            recommendations={recommendations}
-            revisionProblems={revisionProblems}
+            profiles={scopedProfiles}
+            recommendations={scopedRecommendations}
+            revisionProblems={scopedRevision}
             isLoading={isLoading}
             onNavigate={setActiveSection}
             onInspectSimilar={handleInspectSimilar}
@@ -292,7 +311,7 @@ export function App() {
 
         {activeSection === 'analytics' && (
           <AnalyticsView
-            analytics={analytics}
+            analytics={scopedAnalytics}
             isLoading={isLoading}
             onNavigate={setActiveSection}
           />

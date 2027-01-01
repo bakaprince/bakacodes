@@ -16,6 +16,7 @@ import type { TableDensity } from '../settings/SettingsView.js';
 
 interface ProblemDiscoveryViewProps {
   initialTopic?: string;
+  platformMode: string;
   solvedProblemIds: string[];
   tableDensity: TableDensity;
   onInspectSimilar: (problemId: string) => void;
@@ -23,16 +24,22 @@ interface ProblemDiscoveryViewProps {
 
 export function ProblemDiscoveryView({
   initialTopic = '',
+  platformMode,
   solvedProblemIds,
   tableDensity,
   onInspectSimilar,
 }: ProblemDiscoveryViewProps) {
   const [search, setSearch] = useState('');
-  const [platform, setPlatform] = useState('');
+  const [platform, setPlatform] = useState(platformMode === 'all' ? '' : platformMode);
   const [difficulty, setDifficulty] = useState('');
   const [topic, setTopic] = useState(initialTopic);
   const [sort, setSort] = useState('difficulty');
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPlatform(platformMode === 'all' ? '' : platformMode);
+    setPage(1);
+  }, [platformMode]);
 
   const [data, setData] = useState<ProblemCatalogResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
