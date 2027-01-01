@@ -1,75 +1,109 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   GitCompareArrows,
   LayoutDashboard,
-  Menu,
   RefreshCw,
+  Search,
+  Settings,
   Sparkles,
-  Terminal,
   UserCheck,
-  X,
 } from 'lucide-react';
+import type { ConnectedProfile } from '@bakacodes/shared';
 
 export type NavSection =
   | 'dashboard'
-  | 'profiles'
   | 'discover'
   | 'similar'
   | 'recommendations'
-  | 'analytics';
+  | 'analytics'
+  | 'profiles'
+  | 'settings';
 
 interface NavItem {
   id: NavSection;
   label: string;
+  shortLabel: string;
+  group: 'General' | 'Tools';
   icon: typeof LayoutDashboard;
-  description: string;
+  shortcut: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
   {
     id: 'dashboard',
-    label: 'Command Centre',
+    label: 'Dashboard',
+    shortLabel: 'Home',
+    group: 'General',
     icon: LayoutDashboard,
-    description: 'Unified overview',
-  },
-  {
-    id: 'profiles',
-    label: 'Platform Profiles',
-    icon: UserCheck,
-    description: 'Connect & sync handles',
+    shortcut: 'g d',
   },
   {
     id: 'discover',
-    label: 'Problem Discovery',
+    label: 'Problems',
+    shortLabel: 'Problems',
+    group: 'General',
     icon: Compass,
-    description: 'Cross-platform catalog',
+    shortcut: 'g p',
   },
   {
     id: 'similar',
-    label: 'Similar Problems',
+    label: 'Similar',
+    shortLabel: 'Similar',
+    group: 'General',
     icon: GitCompareArrows,
-    description: 'Conceptual matching',
+    shortcut: 'g s',
   },
   {
     id: 'recommendations',
-    label: 'Recommendations',
+    label: 'Practice Queue',
+    shortLabel: 'Queue',
+    group: 'General',
     icon: Sparkles,
-    description: 'Explainable next steps',
+    shortcut: 'g r',
   },
   {
     id: 'analytics',
-    label: 'Analytics',
+    label: 'Statistics & reports',
+    shortLabel: 'Stats',
+    group: 'General',
     icon: BarChart3,
-    description: 'Trends & comparisons',
+    shortcut: 'g a',
   },
+  {
+    id: 'profiles',
+    label: 'Profiles & Sync',
+    shortLabel: 'Profiles',
+    group: 'Tools',
+    icon: UserCheck,
+    shortcut: 'g c',
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    shortLabel: 'Settings',
+    group: 'Tools',
+    icon: Settings,
+    shortcut: 'g ,',
+  },
+];
+
+const MOBILE_TABS: NavSection[] = [
+  'dashboard',
+  'discover',
+  'similar',
+  'recommendations',
+  'profiles',
 ];
 
 interface AppShellProps {
   activeSection: NavSection;
   onNavigate: (section: NavSection) => void;
-  connectedCount: number;
+  onOpenSearch: () => void;
+  profiles: ConnectedProfile[];
   isRefreshing: boolean;
   onRefreshAll: () => void;
   children: ReactNode;
@@ -78,180 +112,304 @@ interface AppShellProps {
 export function AppShell({
   activeSection,
   onNavigate,
-  connectedCount,
+  onOpenSearch,
+  profiles,
   isRefreshing,
   onRefreshAll,
   children,
 }: AppShellProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const currentItem = NAV_ITEMS.find((i) => i.id === activeSection) ?? NAV_ITEMS[0]!;
+  const [collapsed, setCollapsed] = useState(false);
 
-  const handleSelect = (id: NavSection) => {
-    onNavigate(id);
-    setMobileMenuOpen(false);
-  };
+  useEffect(() => {
+    let gPressed = false;
+    let gTimer: ReturnType<typeof setTimeout> | null = null;
 
-  return (
-    <div className="min-h-screen bg-[#0B0D10] text-[#F4F5F6] flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#252B32] bg-[#0B0D10]">
-        <div className="flex h-14 items-center gap-2.5 px-5 border-b border-[#252B32]">
-          <div className="flex h-7 w-7 items-center justify-center rounded bg-[#C4F36B] text-[#0B0D10]">
-            <Terminal className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold tracking-tight text-[#F4F5F6]">
-              BakaCodes
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-widest text-[#929AA5]">
-              DSA Intelligence
-            </span>
-          </div>
-        </div>
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
 
-        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelect(item.id)}
-                aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                  active
-                    ? 'bg-[#1B2128] text-[#F4F5F6] border border-[#252B32]'
-                    : 'text-[#929AA5] hover:bg-[#13171C] hover:text-[#F4F5F6] border border-transparent'
-                }`}
-              >
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${
-                    active ? 'text-[#C4F36B]' : 'text-[#929AA5]'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="truncate font-medium">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        onOpenSearch();
+        return;
+      }
 
-        <div className="border-t border-[#252B32] p-4">
-          <div className="rounded-md border border-[#252B32] bg-[#13171C] p-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-[#929AA5]">Connected Profiles</span>
-              <span className="font-mono font-semibold tabular-nums text-[#F4F5F6]">
-                {connectedCount}
-              </span>
-            </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[#929AA5]">
-              One Place. Every Platform. Zero fabricated data.
-            </p>
-          </div>
-        </div>
-      </aside>
+      if (isTyping) return;
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/70"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="fixed inset-y-0 left-0 w-72 bg-[#0B0D10] border-r border-[#252B32] flex flex-col">
-            <div className="flex h-14 items-center justify-between px-4 border-b border-[#252B32]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded bg-[#C4F36B] text-[#0B0D10]">
-                  <Terminal className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-                </div>
-                <span className="text-sm font-semibold">BakaCodes</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
-                className="rounded p-1.5 text-[#929AA5] hover:bg-[#1B2128] hover:text-[#F4F5F6]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <nav aria-label="Mobile navigation" className="flex-1 px-3 py-4 space-y-1">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelect(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors ${
-                      active
-                        ? 'bg-[#1B2128] text-[#F4F5F6] border border-[#252B32]'
-                        : 'text-[#929AA5] hover:bg-[#13171C] hover:text-[#F4F5F6] border border-transparent'
-                    }`}
-                  >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-[#C4F36B]' : 'text-[#929AA5]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="font-medium">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
+      if (e.key === '/') {
+        e.preventDefault();
+        onOpenSearch();
+        return;
+      }
+
+      if (e.key === '[') {
+        e.preventDefault();
+        setCollapsed((c) => !c);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'g' && !gPressed) {
+        gPressed = true;
+        if (gTimer) clearTimeout(gTimer);
+        gTimer = setTimeout(() => {
+          gPressed = false;
+        }, 800);
+        return;
+      }
+
+      if (gPressed) {
+        gPressed = false;
+        if (gTimer) clearTimeout(gTimer);
+        const k = e.key.toLowerCase();
+        if (k === 'd') onNavigate('dashboard');
+        else if (k === 'p') onNavigate('discover');
+        else if (k === 's') onNavigate('similar');
+        else if (k === 'r') onNavigate('recommendations');
+        else if (k === 'a') onNavigate('analytics');
+        else if (k === 'c') onNavigate('profiles');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (gTimer) clearTimeout(gTimer);
+    };
+  }, [onNavigate, onOpenSearch]);
+
+  const hasError = profiles.some((p) => p.connectionStatus === 'error');
+  const hasStale = profiles.some((p) => p.statistics?.freshness === 'stale');
+  const syncDotColor =
+    profiles.length === 0
+      ? 'bg-[#75777E]'
+      : hasError
+        ? 'bg-[#F87171]'
+        : hasStale
+          ? 'bg-[#F3D96B]'
+          : 'bg-[#AFC072]';
+
+  const sidebarWidth = collapsed ? 'md:w-[72px]' : 'md:w-[72px] xl:w-[228px]';
+  const mainPadding = collapsed ? 'md:pl-[88px]' : 'md:pl-[88px] xl:pl-[248px]';
+
+  const generalItems = NAV_ITEMS.filter((i) => i.group === 'General');
+  const toolsItems = NAV_ITEMS.filter((i) => i.group === 'Tools');
+
+  const renderNavGroup = (items: NavItem[], groupLabel: string) => (
+    <div className="space-y-1">
+      {!collapsed && (
+        <div className="hidden xl:block px-3 pb-1 text-[11px] font-medium text-[#75777E]">
+          {groupLabel}
         </div>
       )}
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = activeSection === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onNavigate(item.id)}
+            aria-current={active ? 'page' : undefined}
+            title={`${item.label} (${item.shortcut})`}
+            className={`w-full flex items-center gap-3 rounded-[10px] px-3 py-2 text-left text-[13px] transition-colors ${
+              active
+                ? 'bg-[#242629] text-[#FAF8F3] font-medium'
+                : 'text-[#8C8D92] hover:bg-[#1E2023] hover:text-[#FAF8F3]'
+            }`}
+          >
+            <Icon
+              className={`h-4 w-4 shrink-0 ${
+                active ? 'text-[#F5BCE0]' : 'text-[#8C8D92]'
+              }`}
+              strokeWidth={1.6}
+              aria-hidden="true"
+            />
+            {!collapsed && (
+              <span className="hidden xl:flex flex-1 items-center justify-between truncate">
+                <span className="truncate">{item.label}</span>
+                {item.id === 'profiles' && (
+                  <span className={`h-2 w-2 rounded-full ${syncDotColor}`} />
+                )}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 
-      {/* Main Content Column */}
-      <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[#252B32] bg-[#0B0D10]/95 backdrop-blur px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden rounded p-1.5 text-[#929AA5] hover:bg-[#1B2128] hover:text-[#F4F5F6]"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold text-[#F4F5F6]">
-                {currentItem.label}
-              </h1>
-              <p className="hidden sm:block truncate text-xs text-[#929AA5]">
-                {currentItem.description}
-              </p>
+  return (
+    <div className="min-h-screen bg-[#F4F1EA] text-[#141517] flex flex-col">
+      {/* Intelly-Style Floating Obsidian Sidebar (Tablet & Desktop >= 768px) */}
+      <aside
+        className={`hidden md:flex md:flex-col md:fixed md:top-3 md:bottom-3 md:left-3 rounded-[20px] bg-[#141517] text-[#FAF8F3] transition-[width] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] z-30 ${sidebarWidth}`}
+      >
+        {/* Collapse Pill Button on Right Seam */}
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title="Toggle sidebar ([)"
+          className="hidden xl:flex absolute -right-3 top-6 h-6 w-6 items-center justify-center rounded-full bg-[#F5BCE0] text-[#141517] shadow-sm hover:scale-105 transition-transform"
+        >
+          {collapsed ? (
+            <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+          ) : (
+            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
+          )}
+        </button>
+
+        {/* Wordmark */}
+        <div className="flex h-[64px] items-center justify-center xl:justify-start px-5">
+          {!collapsed ? (
+            <span className="hidden xl:inline text-[20px] font-bold tracking-tight text-[#FAF8F3]">
+              bakacodes
+            </span>
+          ) : null}
+          <span
+            className={`${
+              collapsed ? 'inline' : 'inline xl:hidden'
+            } text-[16px] font-bold text-[#F5BCE0]`}
+          >
+            bc
+          </span>
+        </div>
+
+        {/* Navigation Groups */}
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-2 space-y-6 overflow-y-auto">
+          {renderNavGroup(generalItems, 'General')}
+          {renderNavGroup(toolsItems, 'Tools')}
+        </nav>
+
+        {/* Bottom Status Footer */}
+        <div className="p-3 border-t border-[#242629]">
+          <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#1E2023] px-3 py-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`h-2 w-2 rounded-full shrink-0 ${syncDotColor}`} />
+              {!collapsed && (
+                <span className="hidden xl:inline truncate font-mono text-[11px] text-[#FAF8F3]">
+                  {profiles.length} synced
+                </span>
+              )}
             </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onRefreshAll}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#252B32] bg-[#13171C] px-3 py-1.5 text-xs font-medium text-[#F4F5F6] hover:bg-[#1B2128] disabled:opacity-50 transition-colors"
+              aria-label="Refresh connected profiles"
+              className="text-[#8C8D92] hover:text-[#FAF8F3] disabled:opacity-40"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-[#C4F36B] ${
-                  isRefreshing ? 'animate-spin' : ''
-                }`}
-                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#F5BCE0]' : ''}`}
               />
-              <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Cream Workspace */}
+      <div className={`flex-1 flex flex-col min-w-0 pb-[64px] md:pb-0 ${mainPadding}`}>
+        {/* Top Utility Bar (Intelly Scoped Search Pill + Circular Dark Action Icons) */}
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#F4F1EA]/95 backdrop-blur-sm px-4 md:px-6 py-3.5">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="flex-1 max-w-[680px] h-[42px] flex items-center justify-between gap-3 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] pl-1.5 pr-3 text-left hover:border-[#C5BEB0] transition-colors"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#F5BCE0] text-[#141517] shrink-0">
+                <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span className="truncate text-[13px] text-[#75777E]">
+                Search problems, topics, similar…
+              </span>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+              <span className="text-[11px] text-[#75777E] mr-0.5">In:</span>
+              <span className="rounded-full bg-[#141517] px-2.5 py-0.5 text-[11px] font-medium text-[#FAF8F3]">
+                Problems
+              </span>
+              <span className="rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] text-[#4E5056]">
+                Topics
+              </span>
+              <span className="hidden lg:inline rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] text-[#4E5056]">
+                Similar
+              </span>
+            </div>
+          </button>
+
+          {/* Right Circular Dark Icon Buttons */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('profiles')}
+              aria-label="Connected Profiles"
+              title="Profiles & Sync"
+              className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] transition-colors"
+            >
+              <UserCheck className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+            <button
+              type="button"
+              onClick={onRefreshAll}
+              disabled={isRefreshing}
+              aria-label="Refresh data"
+              title="Refresh"
+              className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#F5BCE0]' : ''}`}
+                strokeWidth={1.6}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              aria-label="Settings"
+              title="Settings"
+              className="hidden sm:flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] transition-colors"
+            >
+              <Settings className="h-4 w-4" strokeWidth={1.6} />
             </button>
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
+        {/* Main Content Canvas */}
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-6 pb-8">
           {children}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (< 768px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 inset-x-0 z-30 flex md:hidden h-[58px] items-center justify-around bg-[#141517] text-[#FAF8F3] px-1"
+      >
+        {MOBILE_TABS.map((tabId) => {
+          const item = NAV_ITEMS.find((i) => i.id === tabId)!;
+          const Icon = item.icon;
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onNavigate(item.id)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-[56px] h-[44px] rounded-[10px] px-2 transition-colors ${
+                active ? 'text-[#F5BCE0]' : 'text-[#8C8D92]'
+              }`}
+            >
+              <Icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              <span className="text-[10px] font-medium">{item.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

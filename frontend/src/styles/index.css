@@ -1,13 +1,21 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 @theme {
-  --color-bg: #0B0D10;
-  --color-surface: #13171C;
-  --color-elevated: #1B2128;
-  --color-accent: #C4F36B;
-  --color-text-primary: #F4F5F6;
-  --color-text-secondary: #929AA5;
-  --color-border: #252B32;
+  --color-bg-canvas: #F4F1EA;
+  --color-bg-sidebar: #141517;
+  --color-bg-surface: #FAF8F3;
+  --color-bg-surface-hover: #EFECE3;
+  --color-bg-inset: #EDE9E0;
+
+  --color-border-subtle: #E7E2D8;
+  --color-border-default: #DDD7CB;
+  --color-border-strong: #C5BEB0;
+
+  --color-text-primary: #141517;
+  --color-text-secondary: #4E5056;
+  --color-text-muted: #75777E;
+
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -15,19 +23,42 @@
 @layer base {
   html,
   body {
-    background-color: #0B0D10;
-    color: #F4F5F6;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   * {
-    border-color: #252B32;
+    border-color: var(--border-default);
   }
 
   :focus-visible {
-    outline: 2px solid #C4F36B;
+    outline: 2px solid #141517;
     outline-offset: 2px;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-hatched-unsupported {
+  background-color: #EDE9E0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(20, 21, 23, 0.08) 0px,
+    rgba(20, 21, 23, 0.08) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}
+
+.bg-dot-matrix {
+  background-color: #F4F1EA;
+  background-image: radial-gradient(rgba(20, 21, 23, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {

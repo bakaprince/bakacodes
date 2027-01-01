@@ -1,0 +1,44 @@
+:root {
+  /* Intelly Warm Cream + Obsidian + Pastel Palette */
+  --bg-canvas: #F4F1EA;
+  --bg-sidebar: #141517;
+  --bg-surface: #FAF8F3;
+  --bg-surface-hover: #EFECE3;
+  --bg-elevated: #FAF8F3;
+  --bg-inset: #EDE9E0;
+
+  /* Pastel Card Surfaces */
+  --pastel-yellow: #F3D96B;
+  --pastel-pink: #F5BCE0;
+  --pastel-olive: #AFC072;
+  --pastel-blue: #B9CBEF;
+
+  /* Borders */
+  --border-subtle: #E7E2D8;
+  --border-default: #DDD7CB;
+  --border-strong: #C5BEB0;
+
+  /* Typography */
+  --text-primary: #141517;
+  --text-secondary: #4E5056;
+  --text-muted: #75777E;
+  --text-disabled: #A8AAB0;
+
+  /* Primary Action Ink (Dark Pill CTA) */
+  --accent-primary: #141517;
+  --accent-primary-ink: #FAF8F3;
+  --accent-pink: #F5BCE0;
+
+  /* Semantic Status */
+  --status-success: #16803C;
+  --status-warning: #B45309;
+  --status-danger: #DC2626;
+  --status-info: #2563EB;
+  --status-unsupported: #75777E;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-panel: 240ms;
+  --ease-out-tech: cubic-bezier(0.16, 1, 0.3, 1);
+}

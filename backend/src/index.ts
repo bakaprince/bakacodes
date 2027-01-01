@@ -10,18 +10,19 @@ import { getWriteAccessMode } from './middleware/write-guard.js';
 
 const app = new Hono<{ Bindings: Env }>();
 
-const ALLOWED_LOCAL_ORIGINS = new Set([
+const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'https://bakacodes.pages.dev',
+  'https://bakacodes.bakaprince-dev.workers.dev',
 ]);
 
 app.use(
   '/api/*',
   cors({
     origin: (origin) => {
-      if (!origin) return 'https://bakacodes.pages.dev';
-      if (ALLOWED_LOCAL_ORIGINS.has(origin)) return origin;
+      if (!origin) return 'https://bakacodes.bakaprince-dev.workers.dev';
+      if (ALLOWED_ORIGINS.has(origin)) return origin;
       if (/^https:\/\/[a-z0-9-]+\.bakacodes\.pages\.dev$/.test(origin)) {
         return origin;
       }

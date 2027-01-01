@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
+  AlertTriangle,
+  Check,
   ExternalLink,
   Lock,
+  Minus,
   Plus,
   RefreshCw,
   Trash2,
@@ -14,8 +15,9 @@ import type {
   PlatformId,
 } from '@bakacodes/shared';
 import type { WriteAccessMode } from '../../services/api.js';
-import { FreshnessBadge } from '../../components/shared/StatusBadge.js';
-import { PlatformTag } from '../../components/shared/PlatformTag.js';
+import { PlatformDotLabel, PlatformGlyph } from '../../components/icons/platforms/PlatformIcon.js';
+import { IndexedHeader } from '../../components/shared/IndexedHeader.js';
+import { HonestyPill } from '../../components/shared/HonestyPill.js';
 
 interface ProfilesViewProps {
   platforms: PlatformDefinition[];
@@ -47,6 +49,7 @@ export function ProfilesView({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
   const writesRestricted = writeAccessMode === 'restricted';
 
   const handleSubmit = async (e: FormEvent) => {
@@ -56,7 +59,7 @@ export function ProfilesView({
 
     const trimmed = username.trim();
     if (!trimmed) {
-      setFormError('Please enter a public username or handle.');
+      setFormError('Enter a public username or handle.');
       return;
     }
 
@@ -64,7 +67,7 @@ export function ProfilesView({
     try {
       await onConnect(selectedPlatform, trimmed);
       setUsername('');
-      setFormSuccess(`Connected ${trimmed} on ${selectedPlatform}.`);
+      setFormSuccess(`Validated and connected @${trimmed} on ${selectedPlatform}.`);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to connect profile.');
     } finally {
@@ -97,33 +100,43 @@ export function ProfilesView({
     }
   };
 
+  const syncedCount = profiles.filter((p) => p.connectionStatus === 'connected').length;
+  const errorCount = profiles.filter((p) => p.connectionStatus === 'error').length;
+
   return (
     <div className="space-y-6">
-      {/* Connect Profile Form */}
-      <section className="rounded-md border border-[#252B32] bg-[#13171C] p-5">
-        <h2 className="text-sm font-semibold text-[#F4F5F6]">Connect Coding Profile</h2>
-        <p className="mt-1 text-xs text-[#929AA5]">
-          Enter your public handle. BakaCodes validates your profile live against the
-          platform API and never requests passwords.
-        </p>
+      <section className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[16px] font-semibold text-[#141517]">
+              Connect Coding Profile
+            </h2>
+            <p className="mt-0.5 text-[13px] text-[#5C5E63]">
+              Public handles only — BakaCodes never requests platform passwords.
+            </p>
+          </div>
+          <div className="font-mono text-[11px] text-[#75777E]">
+            {profiles.length} Connected · {syncedCount} Healthy · {errorCount} Error
+          </div>
+        </div>
 
         {writesRestricted && (
           <div
             role="status"
-            className="mt-3 flex items-start gap-2 rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200"
+            className="flex items-start gap-2.5 rounded-[12px] border border-[#D9A726]/40 bg-[#F3D96B]/45 px-3.5 py-2.5 text-[12px] text-[#141517]"
           >
             <Lock className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Public write operations (connect, sync, remove) are restricted on this
-              deployment until user authentication is enabled.
+              Public profile mutations (connect, sync, disconnect) are restricted on this
+              production preview until user authentication is enabled.
             </span>
           </div>
         )}
 
         {writeAccessMode === 'token' && (
-          <div className="mt-3">
-            <label htmlFor="write-token-input" className="block text-xs text-[#929AA5] mb-1">
-              Owner Write Access Token (stored in memory for this tab only)
+          <div className="rounded-[12px] border border-[#DDD7CB] bg-[#F4F1EA] p-3">
+            <label htmlFor="write-token-input" className="block font-mono text-[11px] text-[#4E5056] mb-1.5">
+              OWNER WRITE TOKEN (SESSION MEMORY ONLY)
             </label>
             <input
               id="write-token-input"
@@ -133,13 +146,13 @@ export function ProfilesView({
                 setTokenInput(e.target.value);
                 onSetWriteToken(e.target.value);
               }}
-              placeholder="Enter write access token to enable mutations"
-              className="w-full sm:w-80 rounded-md border border-[#252B32] bg-[#0B0D10] px-3 py-1.5 text-xs text-[#F4F5F6] placeholder:text-[#929AA5]/60"
+              placeholder="Enter write access token to unlock mutations"
+              className="w-full sm:w-80 rounded-[10px] border border-[#DDD7CB] bg-[#FAF8F3] px-3 py-1.5 text-[13px] text-[#141517] placeholder:text-[#75777E]"
             />
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
           <div className="sm:w-48">
             <label htmlFor="platform-select" className="sr-only">
               Platform
@@ -149,7 +162,7 @@ export function ProfilesView({
               value={selectedPlatform}
               disabled={writesRestricted}
               onChange={(e) => setSelectedPlatform(e.target.value as PlatformId)}
-              className="w-full rounded-md border border-[#252B32] bg-[#0B0D10] px-3 py-2 text-sm text-[#F4F5F6] disabled:opacity-50"
+              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 text-[13px] text-[#141517] disabled:opacity-50"
             >
               {supportedPlatforms.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -176,26 +189,26 @@ export function ProfilesView({
                     ? 'e.g. neetcode'
                     : 'e.g. chokudai'
               }
-              className="w-full rounded-md border border-[#252B32] bg-[#0B0D10] px-3 py-2 text-sm text-[#F4F5F6] placeholder:text-[#929AA5]/60 disabled:opacity-50"
+              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 font-mono text-[13px] text-[#141517] placeholder:text-[#75777E] disabled:opacity-50"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting || writesRestricted}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-[#C4F36B] px-4 py-2 text-sm font-semibold text-[#0B0D10] hover:bg-[#b5e45c] disabled:opacity-50 transition-colors"
+            className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[#141517] px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-45 transition-colors"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{isSubmitting ? 'Validating...' : 'Connect Profile'}</span>
+            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>{isSubmitting ? 'Validating…' : 'Connect Profile'}</span>
           </button>
         </form>
 
         {formError && (
           <div
             role="alert"
-            className="mt-3 flex items-center gap-2 rounded border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+            className="flex items-center gap-2 rounded-[10px] border border-[#DC2626]/30 bg-[#FEE2E2] px-3 py-2 text-[12px] text-[#B91C1C]"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{formError}</span>
           </div>
         )}
@@ -203,9 +216,9 @@ export function ProfilesView({
         {formSuccess && (
           <div
             role="status"
-            className="mt-3 flex items-center gap-2 rounded border border-[#C4F36B]/30 bg-[#C4F36B]/10 px-3 py-2 text-xs text-[#C4F36B]"
+            className="flex items-center gap-2 rounded-[10px] border border-[#849B45]/40 bg-[#AFC072]/35 px-3 py-2 text-[12px] text-[#141517]"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{formSuccess}</span>
           </div>
         )}
@@ -214,180 +227,211 @@ export function ProfilesView({
       {actionError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"
+          className="flex items-center gap-2 rounded-[10px] border border-[#DC2626]/30 bg-[#FEE2E2] px-4 py-2.5 text-[12px] text-[#B91C1C]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{actionError}</span>
         </div>
       )}
 
-      {/* Connected Profiles List */}
-      <section className="rounded-md border border-[#252B32] bg-[#13171C]">
-        <div className="border-b border-[#252B32] px-4 py-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#F4F5F6]">
-            Connected Profiles ({profiles.length})
-          </h2>
-        </div>
+      <section className="space-y-3">
+        <IndexedHeader index="01" title={`Connected Profiles (${profiles.length})`} />
 
         {profiles.length === 0 ? (
-          <div className="p-6 text-xs text-[#929AA5]">
-            No profiles connected yet. Use the form above to validate and persist your first
-            platform handle.
+          <div className="rounded-[20px] border border-dashed border-[#C5BEB0] bg-[#FAF8F3] p-6 text-[13px] text-[#5C5E63]">
+            No coding profiles connected yet.
           </div>
         ) : (
-          <ul className="divide-y divide-[#252B32]">
-            {profiles.map((profile) => (
-              <li
-                key={profile.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <PlatformTag platformId={profile.platformId} />
-                    <a
-                      href={profile.profileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-sm font-semibold text-[#F4F5F6] hover:text-[#C4F36B]"
-                    >
-                      {profile.username}
-                      <ExternalLink className="h-3.5 w-3.5 text-[#929AA5]" aria-hidden="true" />
-                    </a>
-                    <FreshnessBadge
-                      freshness={profile.statistics?.freshness ?? 'unavailable'}
-                    />
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {profiles.map((profile) => {
+              const def = platforms.find((pl) => pl.id === profile.platformId);
+              const caps = def?.capabilities;
 
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#929AA5]">
-                    <span>
-                      Solved:{' '}
-                      <strong className="font-mono tabular-nums text-[#F4F5F6]">
-                        {profile.statistics?.solvedCount ?? 'Unavailable'}
-                      </strong>
-                    </span>
-                    <span>
-                      Rating:{' '}
-                      <strong className="font-mono tabular-nums text-[#F4F5F6]">
-                        {profile.statistics?.rating ?? 'Unavailable'}
-                      </strong>
-                    </span>
-                    <span>
-                      Last synced:{' '}
-                      <strong className="font-mono text-[#F4F5F6]">
+              const capItems = caps
+                ? [
+                    { label: 'Solved Count', ok: caps.solvedCount },
+                    { label: 'Contest Rating', ok: caps.rating },
+                    { label: 'Rating History', ok: caps.ratingHistory },
+                    { label: 'Recent Activity', ok: caps.recentActivity },
+                    { label: 'Submissions', ok: caps.submissions },
+                    { label: 'Contests', ok: caps.contests },
+                  ]
+                : [];
+
+              return (
+                <article
+                  key={profile.id}
+                  className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <PlatformGlyph
+                          platformId={profile.platformId}
+                          className="h-4 w-4 text-[#4E5056]"
+                        />
+                        <PlatformDotLabel platformId={profile.platformId} />
+                      </div>
+                      <HonestyPill
+                        status={
+                          syncingId === profile.id
+                            ? 'syncing'
+                            : profile.connectionStatus === 'error'
+                              ? 'error'
+                              : profile.statistics?.freshness ?? 'unavailable'
+                        }
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <a
+                        href={profile.profileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 font-mono text-[14px] font-semibold text-[#141517] hover:underline"
+                      >
+                        @{profile.username}
+                        <ExternalLink className="h-3.5 w-3.5 text-[#75777E]" aria-hidden="true" />
+                      </a>
+                      <span className="font-mono text-[11px] text-[#75777E]">
                         {profile.lastSyncedAt
-                          ? new Date(profile.lastSyncedAt).toLocaleString('en-US', {
+                          ? `Synced ${new Date(profile.lastSyncedAt).toLocaleDateString('en-US', {
                               month: 'short',
                               day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : 'Never'}
-                      </strong>
-                    </span>
+                            })}`
+                          : 'Never synced'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 rounded-[12px] bg-[#EDE9E0] p-3">
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-[#5C5E63]">
+                          Solved
+                        </span>
+                        <p className="font-mono text-[16px] font-semibold tabular-nums text-[#141517]">
+                          {profile.statistics?.solvedCount ?? '—'}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-[#5C5E63]">
+                          Rating
+                        </span>
+                        <p className="font-mono text-[16px] font-semibold tabular-nums text-[#141517]">
+                          {profile.statistics?.rating ?? '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {capItems.length > 0 && (
+                      <div className="grid grid-cols-2 gap-1.5 pt-1">
+                        {capItems.map((c) => (
+                          <div
+                            key={c.label}
+                            className={`flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-[11px] ${
+                              c.ok
+                                ? 'text-[#4E5056]'
+                                : 'bg-hatched-unsupported text-[#75777E]'
+                            }`}
+                          >
+                            {c.ok ? (
+                              <Check className="h-3 w-3 text-[#16803C] shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Minus className="h-3 w-3 text-[#75777E] shrink-0" aria-hidden="true" />
+                            )}
+                            <span className="truncate">{c.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {profile.lastError && (
+                      <div className="rounded-[10px] border border-[#DC2626]/30 bg-[#FEE2E2] px-3 py-2 text-[12px] text-[#B91C1C]">
+                        {profile.lastError}
+                      </div>
+                    )}
                   </div>
 
-                  {profile.lastError && (
-                    <p className="text-xs text-rose-300">Last sync error: {profile.lastError}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleSync(profile.id)}
-                    disabled={syncingId === profile.id || writesRestricted}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#252B32] bg-[#1B2128] px-3 py-1.5 text-xs font-medium text-[#F4F5F6] hover:border-[#C4F36B]/40 disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 text-[#C4F36B] ${
-                        syncingId === profile.id ? 'animate-spin' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {syncingId === profile.id ? 'Syncing...' : 'Sync'}
-                  </button>
-
-                  {confirmDeleteId === profile.id ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(profile.id)}
-                        disabled={deletingId === profile.id || writesRestricted}
-                        className="rounded border border-rose-500/40 bg-rose-500/20 px-2.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 disabled:opacity-50"
-                      >
-                        {deletingId === profile.id ? 'Removing...' : 'Confirm'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded border border-[#252B32] bg-[#0B0D10] px-2.5 py-1.5 text-xs text-[#929AA5] hover:text-[#F4F5F6]"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
+                  <div className="flex items-center justify-between border-t border-[#E7E2D8] pt-3">
                     <button
                       type="button"
-                      disabled={writesRestricted}
-                      onClick={() => setConfirmDeleteId(profile.id)}
-                      aria-label={`Remove ${profile.username}`}
-                      className="inline-flex items-center gap-1 rounded border border-[#252B32] bg-[#0B0D10] px-2.5 py-1.5 text-xs text-[#929AA5] hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-50"
+                      onClick={() => handleSync(profile.id)}
+                      disabled={syncingId === profile.id || writesRestricted}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#141517] px-3.5 py-1.5 text-[12px] font-medium text-[#FAF8F3] disabled:opacity-45"
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${
+                          syncingId === profile.id ? 'animate-spin' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {syncingId === profile.id ? 'Syncing…' : 'Sync Now'}
                     </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+
+                    {confirmDeleteId === profile.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(profile.id)}
+                          disabled={deletingId === profile.id || writesRestricted}
+                          className="rounded-full bg-[#DC2626] px-3 py-1.5 text-[12px] font-medium text-white"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-full border border-[#DDD7CB] bg-[#FAF8F3] px-3 py-1.5 text-[12px] text-[#4E5056]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={writesRestricted}
+                        onClick={() => setConfirmDeleteId(profile.id)}
+                        className="inline-flex items-center gap-1 text-[12px] text-[#75777E] hover:text-[#DC2626] disabled:opacity-45"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Disconnect
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )}
       </section>
 
-      {/* Platform Capability Matrix */}
-      <section className="rounded-md border border-[#252B32] bg-[#13171C]">
-        <div className="border-b border-[#252B32] px-4 py-3">
-          <h2 className="text-sm font-semibold text-[#F4F5F6]">
-            Platform Integration Registry & Capabilities
-          </h2>
-          <p className="mt-0.5 text-xs text-[#929AA5]">
-            BakaCodes only enables integrations backed by permitted, zero-cost public APIs.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#252B32] text-[#929AA5]">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Platform</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 font-medium">Method</th>
-                <th className="px-4 py-2.5 font-medium">Notes / Limitations</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#252B32]">
-              {platforms.map((p) => (
-                <tr key={p.id}>
-                  <td className="px-4 py-3 font-medium text-[#F4F5F6]">
-                    <PlatformTag platformId={p.id} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {p.supported ? (
-                      <span className="rounded border border-[#C4F36B]/30 bg-[#C4F36B]/10 px-2 py-0.5 font-mono text-[10px] text-[#C4F36B]">
-                        SUPPORTED
-                      </span>
-                    ) : (
-                      <span className="rounded border border-[#252B32] bg-[#1B2128] px-2 py-0.5 font-mono text-[10px] text-[#929AA5]">
-                        UNSUPPORTED
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[#929AA5]">{p.integrationMethod}</td>
-                  <td className="px-4 py-3 text-[#929AA5]">{p.limitationNote ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="space-y-3">
+        <IndexedHeader index="02" title="Platform Registry & Capabilities" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {platforms.map((p) => (
+            <div
+              key={p.id}
+              className={`rounded-[16px] p-4 space-y-2 ${
+                p.supported
+                  ? 'border border-[#DDD7CB] bg-[#FAF8F3]'
+                  : 'border border-dashed border-[#C5BEB0] bg-[#EDE9E0]/60'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <PlatformDotLabel platformId={p.id} />
+                {p.supported ? (
+                  <HonestyPill status="live" label="Supported" />
+                ) : (
+                  <HonestyPill status="unsupported" label="Unsupported" />
+                )}
+              </div>
+              <p className="text-[12px] text-[#4E5056]">{p.integrationMethod}</p>
+              {p.limitationNote && (
+                <p className="text-[11px] leading-[16px] text-[#75777E]">
+                  {p.limitationNote}
+                </p>
+              )}
+            </div>
+          ))}
         </div>
       </section>
     </div>
