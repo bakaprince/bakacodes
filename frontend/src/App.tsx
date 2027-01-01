@@ -1,62 +1,58 @@
 import { useCallback, useEffect, useState } from 'react';
-import type {
-  AnalyticsOverview,
-  ConnectedProfile,
-  PlatformDefinition,
-  PlatformId,
-  ProblemRecord,
-  RecommendationItem,
+import {
+  DEFAULT_USER_PREFERENCES,
+  type AnalyticsOverview,
+  type AuthUser,
+  type ConnectedProfile,
+  type PlatformDefinition,
+  type PlatformId,
+  type ProblemRecord,
+  type RecommendationItem,
+  type UpdatePreferencesInput,
+  type UserPreferences,
 } from '@bakacodes/shared';
 import { AppShell, type NavSection } from './components/layout/AppShell.js';
 import { CommandSearchModal } from './components/shared/CommandSearchModal.js';
+import { AuthView } from './features/auth/AuthView.js';
+import { OnboardingWizard } from './features/onboarding/OnboardingWizard.js';
 import { DashboardView } from './features/dashboard/DashboardView.js';
 import { ProfilesView } from './features/profiles/ProfilesView.js';
 import { ProblemDiscoveryView } from './features/problems/ProblemDiscoveryView.js';
 import { SimilarProblemsView } from './features/problems/SimilarProblemsView.js';
 import { RecommendationsView } from './features/recommendations/RecommendationsView.js';
 import { AnalyticsView } from './features/analytics/AnalyticsView.js';
-import { SettingsView, type TableDensity } from './features/settings/SettingsView.js';
-import { api, setWriteToken, type WriteAccessMode } from './services/api.js';
+import { SettingsView } from './features/settings/SettingsView.js';
+import {
+  api,
+  ApiRequestError,
+  getSessionToken,
+  setSessionToken,
+} from './services/api.js';
 
 export function App() {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [similarProblemId, setSimilarProblemId] = useState<string>('lc-875');
   const [discoveryTopic, setDiscoveryTopic] = useState<string>('');
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [weeklyGoal, setWeeklyGoal] = useState<number>(() => {
-    const saved = localStorage.getItem('bakacodes_weekly_goal');
-    const parsed = saved ? Number(saved) : 15;
-    return Number.isFinite(parsed) && parsed >= 5 && parsed <= 35 ? parsed : 15;
-  });
-
-  const [tableDensity, setTableDensity] = useState<TableDensity>(() => {
-    const saved = localStorage.getItem('bakacodes_table_density');
-    return saved === 'compact' ? 'compact' : 'comfortable';
-  });
-
+  const [preferences, setPreferences] = useState<UserPreferences>(
+    DEFAULT_USER_PREFERENCES
+  );
   const [platforms, setPlatforms] = useState<PlatformDefinition[]>([]);
   const [profiles, setProfiles] = useState<ConnectedProfile[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [hasConnectedProfiles, setHasConnectedProfiles] = useState(false);
-  const [writeAccessMode, setWriteAccessMode] = useState<WriteAccessMode>('open');
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
 
-  const handleChangeWeeklyGoal = (goal: number) => {
-    setWeeklyGoal(goal);
-    localStorage.setItem('bakacodes_weekly_goal', String(goal));
-  };
-
-  const handleChangeTableDensity = (density: TableDensity) => {
-    setTableDensity(density);
-    localStorage.setItem('bakacodes_table_density', density);
-  };
-
-  const loadAppState = useCallback(async (isInitial = false) => {
+  const loadAuthenticatedData = useCallback(async (isInitial = false) => {
     if (isInitial) {
       setIsLoading(true);
     } else {
@@ -65,25 +61,26 @@ export function App() {
     setGlobalError(null);
 
     try {
-      const [healthRes, platRes, profRes, analyticsRes, recRes] = await Promise.all([
-        api.getHealth(),
+      const [platRes, profRes, analyticsRes, recRes] = await Promise.all([
         api.getPlatforms(),
         api.getProfiles(),
         api.getAnalyticsOverview(),
         api.getRecommendations(),
       ]);
 
-      setWriteAccessMode(healthRes.writeAccessMode ?? 'open');
       setPlatforms(platRes.platforms);
       setProfiles(profRes.profiles);
       setAnalytics(analyticsRes);
       setRecommendations(recRes.recommendations);
       setHasConnectedProfiles(recRes.hasConnectedProfiles);
     } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 401) {
+        setSessionToken(null);
+        setUser(null);
+        return;
+      }
       setGlobalError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to reach BakaCodes API.'
+        err instanceof Error ? err.message : 'Unable to reach BakaCodes API.'
       );
     } finally {
       setIsLoading(false);
@@ -91,23 +88,83 @@ export function App() {
     }
   }, []);
 
+  // Restore session on mount if token exists
   useEffect(() => {
-    void loadAppState(true);
-  }, [loadAppState]);
+    const token = getSessionToken();
+    if (!token) {
+      setAuthChecking(false);
+      return;
+    }
+
+    api
+      .getMe()
+      .then(async (meRes) => {
+        setUser(meRes.user);
+        setPreferences(meRes.preferences);
+        await loadAuthenticatedData(true);
+      })
+      .catch(() => {
+        setSessionToken(null);
+        setUser(null);
+      })
+      .finally(() => {
+        setAuthChecking(false);
+      });
+  }, [loadAuthenticatedData]);
+
+  const handleLogin = async (username: string, password: string) => {
+    const res = await api.login(username, password);
+    setSessionToken(res.token);
+    setUser(res.user);
+    setPreferences(res.preferences);
+    setNeedsOnboarding(false);
+    await loadAuthenticatedData(true);
+  };
+
+  const handleSignup = async (username: string, password: string) => {
+    const res = await api.signup(username, password);
+    setSessionToken(res.token);
+    setUser(res.user);
+    setPreferences(res.preferences);
+    setNeedsOnboarding(true);
+    await loadAuthenticatedData(true);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Ignore logout network errors
+    }
+    setSessionToken(null);
+    setUser(null);
+    setProfiles([]);
+    setAnalytics(null);
+    setRecommendations([]);
+    setNeedsOnboarding(false);
+    setActiveSection('dashboard');
+  };
+
+  const handleUpdatePreferences = async (patch: UpdatePreferencesInput) => {
+    setPreferences((prev) => ({ ...prev, ...patch }));
+    const res = await api.updatePreferences(patch);
+    setPreferences(res.preferences);
+  };
 
   const handleConnectProfile = async (platformId: PlatformId, username: string) => {
-    await api.connectProfile(platformId, username);
-    await loadAppState(false);
+    const res = await api.connectProfile(platformId, username);
+    await loadAuthenticatedData(false);
+    return res.profile;
   };
 
   const handleSyncProfile = async (id: string) => {
     await api.syncProfile(id);
-    await loadAppState(false);
+    await loadAuthenticatedData(false);
   };
 
   const handleDeleteProfile = async (id: string) => {
     await api.deleteProfile(id);
-    await loadAppState(false);
+    await loadAuthenticatedData(false);
   };
 
   const handleInspectSimilar = (problemId: string) => {
@@ -125,20 +182,45 @@ export function App() {
     setActiveSection('discover');
   };
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-[#F4F1EA] flex items-center justify-center font-mono text-[13px] text-[#5C5E63]">
+        Restoring session…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthView onLogin={handleLogin} onSignup={handleSignup} />;
+  }
+
+  if (needsOnboarding) {
+    return (
+      <OnboardingWizard
+        username={user.username}
+        platforms={platforms}
+        onConnectPlatform={handleConnectProfile}
+        onComplete={() => setNeedsOnboarding(false)}
+      />
+    );
+  }
+
   return (
     <>
       <AppShell
+        user={user}
         activeSection={activeSection}
         onNavigate={setActiveSection}
         onOpenSearch={() => setSearchOpen(true)}
+        onLogout={() => void handleLogout()}
         profiles={profiles}
         isRefreshing={isRefreshing}
-        onRefreshAll={() => void loadAppState(false)}
+        onRefreshAll={() => void loadAuthenticatedData(false)}
       >
         {globalError && (
           <div
             role="alert"
-            className="mb-6 rounded-[6px] border border-[#F87171]/30 bg-[#F87171]/10 px-4 py-3 text-[12px] text-[#F87171]"
+            className="mb-6 rounded-[12px] border border-[#DC2626]/30 bg-[#FEE2E2] px-4 py-3 text-[12px] text-[#B91C1C]"
           >
             {globalError}
           </div>
@@ -146,13 +228,15 @@ export function App() {
 
         {activeSection === 'dashboard' && (
           <DashboardView
+            user={user}
             profiles={profiles}
             analytics={analytics}
             recommendations={recommendations}
-            weeklyGoal={weeklyGoal}
+            preferences={preferences}
             isLoading={isLoading}
             onNavigate={setActiveSection}
             onInspectSimilar={handleInspectSimilar}
+            onUpdatePreferences={handleUpdatePreferences}
           />
         )}
 
@@ -160,9 +244,9 @@ export function App() {
           <ProfilesView
             platforms={platforms}
             profiles={profiles}
-            writeAccessMode={writeAccessMode}
-            onSetWriteToken={setWriteToken}
-            onConnect={handleConnectProfile}
+            onConnect={async (pid, uname) => {
+              await handleConnectProfile(pid, uname);
+            }}
             onSync={handleSyncProfile}
             onDelete={handleDeleteProfile}
           />
@@ -171,7 +255,7 @@ export function App() {
         {activeSection === 'discover' && (
           <ProblemDiscoveryView
             initialTopic={discoveryTopic}
-            tableDensity={tableDensity}
+            tableDensity={preferences.tableDensity}
             onInspectSimilar={handleInspectSimilar}
           />
         )}
@@ -204,11 +288,10 @@ export function App() {
 
         {activeSection === 'settings' && (
           <SettingsView
-            weeklyGoal={weeklyGoal}
-            onChangeWeeklyGoal={handleChangeWeeklyGoal}
-            tableDensity={tableDensity}
-            onChangeTableDensity={handleChangeTableDensity}
-            writeAccessMode={writeAccessMode}
+            user={user}
+            preferences={preferences}
+            onUpdatePreferences={handleUpdatePreferences}
+            onLogout={() => void handleLogout()}
           />
         )}
       </AppShell>

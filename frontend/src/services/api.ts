@@ -1,12 +1,15 @@
 import type {
   AnalyticsOverview,
   ApiResponse,
+  AuthUser,
   ConnectedProfile,
   PlatformDefinition,
   PlatformId,
   ProblemRecord,
   RecommendationItem,
   SimilarProblemMatch,
+  UpdatePreferencesInput,
+  UserPreferences,
 } from '@bakacodes/shared';
 
 const rawBaseUrl =
@@ -14,19 +17,44 @@ const rawBaseUrl =
 const normalizedRoot = rawBaseUrl.replace(/\/+$/, '');
 const API_BASE = normalizedRoot ? `${normalizedRoot}/api/v1` : '/api/v1';
 
-let sessionWriteToken: string | null = null;
+const TOKEN_STORAGE_KEY = 'bakacodes_session_token';
 
-export function setWriteToken(token: string | null) {
-  sessionWriteToken = token?.trim() ? token.trim() : null;
+export function getSessionToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
-export type WriteAccessMode = 'open' | 'token' | 'restricted';
+export function setSessionToken(token: string | null) {
+  try {
+    if (token && token.trim()) {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, token.trim());
+    } else {
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+}
 
 export interface HealthResponse {
   status: string;
   service: string;
   version: string;
-  writeAccessMode?: WriteAccessMode;
+  authRequired?: boolean;
+}
+
+export interface AuthSessionResponse {
+  user: AuthUser;
+  token: string;
+  preferences: UserPreferences;
+}
+
+export interface AuthMeResponse {
+  user: AuthUser;
+  preferences: UserPreferences;
 }
 
 export class ApiRequestError extends Error {
@@ -44,8 +72,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  if (sessionWriteToken && init?.method && init.method !== 'GET') {
-    headers['Authorization'] = `Bearer ${sessionWriteToken}`;
+
+  const token = getSessionToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
   const response = await fetch(`${API_BASE}${path}`, {
@@ -97,6 +127,31 @@ export interface RecommendationsResponse {
 
 export const api = {
   getHealth: () => request<HealthResponse>('/health'),
+
+  signup: (username: string, password: string) =>
+    request<AuthSessionResponse>('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  login: (username: string, password: string) =>
+    request<AuthSessionResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  logout: () =>
+    request<{ loggedOut: boolean }>('/auth/logout', {
+      method: 'POST',
+    }),
+
+  getMe: () => request<AuthMeResponse>('/auth/me'),
+
+  updatePreferences: (patch: UpdatePreferencesInput) =>
+    request<{ preferences: UserPreferences }>('/auth/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
 
   getPlatforms: () => request<{ platforms: PlatformDefinition[] }>('/platforms'),
 

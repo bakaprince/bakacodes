@@ -6,13 +6,14 @@ import {
   Compass,
   GitCompareArrows,
   LayoutDashboard,
+  LogOut,
   RefreshCw,
   Search,
   Settings,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import type { ConnectedProfile } from '@bakacodes/shared';
+import type { AuthUser, ConnectedProfile } from '@bakacodes/shared';
 
 export type NavSection =
   | 'dashboard'
@@ -100,9 +101,11 @@ const MOBILE_TABS: NavSection[] = [
 ];
 
 interface AppShellProps {
+  user: AuthUser;
   activeSection: NavSection;
   onNavigate: (section: NavSection) => void;
   onOpenSearch: () => void;
+  onLogout: () => void;
   profiles: ConnectedProfile[];
   isRefreshing: boolean;
   onRefreshAll: () => void;
@@ -110,9 +113,11 @@ interface AppShellProps {
 }
 
 export function AppShell({
+  user,
   activeSection,
   onNavigate,
   onOpenSearch,
+  onLogout,
   profiles,
   isRefreshing,
   onRefreshAll,
@@ -285,14 +290,14 @@ export function AppShell({
           {renderNavGroup(toolsItems, 'Tools')}
         </nav>
 
-        {/* Bottom Status Footer */}
-        <div className="p-3 border-t border-[#242629]">
+        {/* Bottom Status & Logout Footer */}
+        <div className="p-3 border-t border-[#242629] space-y-2">
           <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#1E2023] px-3 py-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className={`h-2 w-2 rounded-full shrink-0 ${syncDotColor}`} />
               {!collapsed && (
                 <span className="hidden xl:inline truncate font-mono text-[11px] text-[#FAF8F3]">
-                  {profiles.length} synced
+                  @{user.username} · {profiles.length}
                 </span>
               )}
             </div>
@@ -308,6 +313,16 @@ export function AppShell({
               />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Log out"
+            className="w-full flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-left text-[12px] text-[#8C8D92] hover:bg-[#1E2023] hover:text-[#FAF8F3]"
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!collapsed && <span className="hidden xl:inline">Log out</span>}
+          </button>
         </div>
       </aside>
 

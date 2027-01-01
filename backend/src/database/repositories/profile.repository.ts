@@ -93,7 +93,7 @@ function mapRowToProfile(row: JoinedProfileRow): ConnectedProfile {
 export class ProfileRepository {
   constructor(private readonly db: D1Database) {}
 
-  async listProfiles(): Promise<ConnectedProfile[]> {
+  async listProfiles(userId: string): Promise<ConnectedProfile[]> {
     const query = `
       SELECT
         p.id, p.platform_id, p.username, p.display_name, p.profile_url,
@@ -105,13 +105,14 @@ export class ProfileRepository {
         s.rating_history_json, s.recent_activity_json, s.fetched_at
       FROM connected_profiles p
       LEFT JOIN platform_statistics s ON s.connected_profile_id = p.id
+      WHERE p.user_id = ?
       ORDER BY p.created_at DESC
     `;
-    const result = await this.db.prepare(query).all<JoinedProfileRow>();
+    const result = await this.db.prepare(query).bind(userId).all<JoinedProfileRow>();
     return (result.results ?? []).map(mapRowToProfile);
   }
 
-  async getProfileById(id: string): Promise<ConnectedProfile | null> {
+  async getProfileById(id: string, userId: string): Promise<ConnectedProfile | null> {
     const query = `
       SELECT
         p.id, p.platform_id, p.username, p.display_name, p.profile_url,
@@ -123,14 +124,15 @@ export class ProfileRepository {
         s.rating_history_json, s.recent_activity_json, s.fetched_at
       FROM connected_profiles p
       LEFT JOIN platform_statistics s ON s.connected_profile_id = p.id
-      WHERE p.id = ?
+      WHERE p.id = ? AND p.user_id = ?
       LIMIT 1
     `;
-    const row = await this.db.prepare(query).bind(id).first<JoinedProfileRow>();
+    const row = await this.db.prepare(query).bind(id, userId).first<JoinedProfileRow>();
     return row ? mapRowToProfile(row) : null;
   }
 
   async findByPlatformAndUsername(
+    userId: string,
     platformId: PlatformId,
     username: string
   ): Promise<ConnectedProfile | null> {
@@ -145,18 +147,19 @@ export class ProfileRepository {
         s.rating_history_json, s.recent_activity_json, s.fetched_at
       FROM connected_profiles p
       LEFT JOIN platform_statistics s ON s.connected_profile_id = p.id
-      WHERE p.platform_id = ? AND LOWER(p.username) = LOWER(?)
+      WHERE p.user_id = ? AND p.platform_id = ? AND LOWER(p.username) = LOWER(?)
       LIMIT 1
     `;
     const row = await this.db
       .prepare(query)
-      .bind(platformId, username)
+      .bind(userId, platformId, username)
       .first<JoinedProfileRow>();
     return row ? mapRowToProfile(row) : null;
   }
 
   async upsertProfileWithSnapshot(
     id: string,
+    userId: string,
     snapshot: NormalizedProfileSnapshot,
     isDemo = false
   ): Promise<ConnectedProfile> {
@@ -168,9 +171,9 @@ export class ProfileRepository {
       this.db
         .prepare(
           `INSERT INTO connected_profiles (
-            id, platform_id, username, display_name, profile_url, avatar_url,
+            id, user_id, platform_id, username, display_name, profile_url, avatar_url,
             connection_status, last_synced_at, last_error, is_demo, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, 'connected', ?, NULL, ?, ?, ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'connected', ?, NULL, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             display_name = excluded.display_name,
             profile_url = excluded.profile_url,
@@ -182,6 +185,7 @@ export class ProfileRepository {
         )
         .bind(
           id,
+          userId,
           snapshot.platformId,
           snapshot.username,
           snapshot.displayName,
@@ -237,14 +241,19 @@ export class ProfileRepository {
         .bind(logId, id, now, now),
     ]);
 
-    const saved = await this.getProfileById(id);
+    const saved = await this.getProfileById(id, userId);
     if (!saved) {
       throw new Error('Failed to load persisted profile.');
     }
     return saved;
   }
 
-  async markSyncError(id: string, errorCode: string, errorMessage: string): Promise<void> {
+  async markSyncError(
+    id: string,
+    userId: string,
+    errorCode: string,
+    errorMessage: string
+  ): Promise<void> {
     const now = new Date().toISOString();
     const logId = `log-${crypto.randomUUID()}`;
     await this.db.batch([
@@ -252,9 +261,9 @@ export class ProfileRepository {
         .prepare(
           `UPDATE connected_profiles
            SET connection_status = 'error', last_error = ?, updated_at = ?
-           WHERE id = ?`
+           WHERE id = ? AND user_id = ?`
         )
-        .bind(errorMessage, now, id),
+        .bind(errorMessage, now, id, userId),
       this.db
         .prepare(
           `INSERT INTO sync_logs (id, connected_profile_id, status, started_at, completed_at, error_code, error_message)
@@ -264,10 +273,10 @@ export class ProfileRepository {
     ]);
   }
 
-  async deleteProfile(id: string): Promise<boolean> {
+  async deleteProfile(id: string, userId: string): Promise<boolean> {
     const res = await this.db
-      .prepare('DELETE FROM connected_profiles WHERE id = ?')
-      .bind(id)
+      .prepare('DELETE FROM connected_profiles WHERE id = ? AND user_id = ?')
+      .bind(id, userId)
       .run();
     return (res.meta.changes ?? 0) > 0;
   }

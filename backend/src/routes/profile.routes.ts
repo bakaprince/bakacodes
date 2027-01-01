@@ -5,17 +5,20 @@ import { ProfileRepository } from '../database/repositories/profile.repository.j
 import { getPlatformAdapter } from '../integrations/manager.js';
 import { PlatformAdapterError } from '../integrations/base/adapter.js';
 import { fail, ok } from '../utils/response.js';
-import { requireWriteAccess } from '../middleware/write-guard.js';
+import { requireAuth, type AppVariables } from '../middleware/auth-guard.js';
 
-export const profileRoutes = new Hono<{ Bindings: Env }>();
+export const profileRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
+
+profileRoutes.use('*', requireAuth);
 
 profileRoutes.get('/', async (c) => {
+  const user = c.get('user');
   const repo = new ProfileRepository(c.env.DB);
-  const profiles = await repo.listProfiles();
+  const profiles = await repo.listProfiles(user.id);
   return ok(c, { profiles });
 });
 
-profileRoutes.post('/', requireWriteAccess, async (c) => {
+profileRoutes.post('/', async (c) => {
   let body: unknown;
   try {
     body = await c.req.json();
@@ -29,10 +32,11 @@ profileRoutes.post('/', requireWriteAccess, async (c) => {
     return fail(c, 'VALIDATION_ERROR', firstIssue, 400);
   }
 
+  const user = c.get('user');
   const { platformId, username } = parsed.data;
   const repo = new ProfileRepository(c.env.DB);
 
-  const existing = await repo.findByPlatformAndUsername(platformId, username);
+  const existing = await repo.findByPlatformAndUsername(user.id, platformId, username);
   if (existing) {
     return fail(
       c,
@@ -46,7 +50,7 @@ profileRoutes.post('/', requireWriteAccess, async (c) => {
     const adapter = getPlatformAdapter(platformId);
     const snapshot = await adapter.fetchProfileSnapshot(username);
     const id = `prof-${crypto.randomUUID()}`;
-    const profile = await repo.upsertProfileWithSnapshot(id, snapshot, false);
+    const profile = await repo.upsertProfileWithSnapshot(id, user.id, snapshot, false);
     return ok(c, { profile }, 201);
   } catch (err) {
     if (err instanceof PlatformAdapterError) {
@@ -61,13 +65,14 @@ profileRoutes.post('/', requireWriteAccess, async (c) => {
   }
 });
 
-profileRoutes.post('/:id/sync', requireWriteAccess, async (c) => {
+profileRoutes.post('/:id/sync', async (c) => {
   const id = c.req.param('id');
   if (!id) {
     return fail(c, 'VALIDATION_ERROR', 'Profile ID is required.', 400);
   }
+  const user = c.get('user');
   const repo = new ProfileRepository(c.env.DB);
-  const existing = await repo.getProfileById(id);
+  const existing = await repo.getProfileById(id, user.id);
 
   if (!existing) {
     return fail(c, 'PROFILE_NOT_FOUND', 'Connected profile not found.', 404);
@@ -76,11 +81,16 @@ profileRoutes.post('/:id/sync', requireWriteAccess, async (c) => {
   try {
     const adapter = getPlatformAdapter(existing.platformId);
     const snapshot = await adapter.fetchProfileSnapshot(existing.username);
-    const updated = await repo.upsertProfileWithSnapshot(id, snapshot, existing.isDemo);
+    const updated = await repo.upsertProfileWithSnapshot(
+      id,
+      user.id,
+      snapshot,
+      existing.isDemo
+    );
     return ok(c, { profile: updated });
   } catch (err) {
     if (err instanceof PlatformAdapterError) {
-      await repo.markSyncError(id, err.code, err.message);
+      await repo.markSyncError(id, user.id, err.code, err.message);
       return fail(
         c,
         err.code,
@@ -88,18 +98,24 @@ profileRoutes.post('/:id/sync', requireWriteAccess, async (c) => {
         err.statusCode as 400 | 404 | 429 | 502 | 504
       );
     }
-    await repo.markSyncError(id, 'SYNC_FAILED', 'Unexpected synchronization error.');
+    await repo.markSyncError(
+      id,
+      user.id,
+      'SYNC_FAILED',
+      'Unexpected synchronization error.'
+    );
     return fail(c, 'SYNC_FAILED', 'Unable to synchronize profile.', 500);
   }
 });
 
-profileRoutes.delete('/:id', requireWriteAccess, async (c) => {
+profileRoutes.delete('/:id', async (c) => {
   const id = c.req.param('id');
   if (!id) {
     return fail(c, 'VALIDATION_ERROR', 'Profile ID is required.', 400);
   }
+  const user = c.get('user');
   const repo = new ProfileRepository(c.env.DB);
-  const deleted = await repo.deleteProfile(id);
+  const deleted = await repo.deleteProfile(id, user.id);
 
   if (!deleted) {
     return fail(c, 'PROFILE_NOT_FOUND', 'Connected profile not found.', 404);

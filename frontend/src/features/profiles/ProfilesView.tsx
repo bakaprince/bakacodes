@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Check,
   ExternalLink,
-  Lock,
   Minus,
   Plus,
   RefreshCw,
@@ -14,7 +13,6 @@ import type {
   PlatformDefinition,
   PlatformId,
 } from '@bakacodes/shared';
-import type { WriteAccessMode } from '../../services/api.js';
 import { PlatformDotLabel, PlatformGlyph } from '../../components/icons/platforms/PlatformIcon.js';
 import { IndexedHeader } from '../../components/shared/IndexedHeader.js';
 import { HonestyPill } from '../../components/shared/HonestyPill.js';
@@ -22,8 +20,6 @@ import { HonestyPill } from '../../components/shared/HonestyPill.js';
 interface ProfilesViewProps {
   platforms: PlatformDefinition[];
   profiles: ConnectedProfile[];
-  writeAccessMode: WriteAccessMode;
-  onSetWriteToken: (token: string | null) => void;
   onConnect: (platformId: PlatformId, username: string) => Promise<void>;
   onSync: (id: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -32,8 +28,6 @@ interface ProfilesViewProps {
 export function ProfilesView({
   platforms,
   profiles,
-  writeAccessMode,
-  onSetWriteToken,
   onConnect,
   onSync,
   onDelete,
@@ -41,7 +35,6 @@ export function ProfilesView({
   const supportedPlatforms = platforms.filter((p) => p.supported);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>('codeforces');
   const [username, setUsername] = useState('');
-  const [tokenInput, setTokenInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
@@ -49,8 +42,6 @@ export function ProfilesView({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const writesRestricted = writeAccessMode === 'restricted';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -120,38 +111,6 @@ export function ProfilesView({
           </div>
         </div>
 
-        {writesRestricted && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-[12px] border border-[#D9A726]/40 bg-[#F3D96B]/45 px-3.5 py-2.5 text-[12px] text-[#141517]"
-          >
-            <Lock className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              Public profile mutations (connect, sync, disconnect) are restricted on this
-              production preview until user authentication is enabled.
-            </span>
-          </div>
-        )}
-
-        {writeAccessMode === 'token' && (
-          <div className="rounded-[12px] border border-[#DDD7CB] bg-[#F4F1EA] p-3">
-            <label htmlFor="write-token-input" className="block font-mono text-[11px] text-[#4E5056] mb-1.5">
-              OWNER WRITE TOKEN (SESSION MEMORY ONLY)
-            </label>
-            <input
-              id="write-token-input"
-              type="password"
-              value={tokenInput}
-              onChange={(e) => {
-                setTokenInput(e.target.value);
-                onSetWriteToken(e.target.value);
-              }}
-              placeholder="Enter write access token to unlock mutations"
-              className="w-full sm:w-80 rounded-[10px] border border-[#DDD7CB] bg-[#FAF8F3] px-3 py-1.5 text-[13px] text-[#141517] placeholder:text-[#75777E]"
-            />
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
           <div className="sm:w-48">
             <label htmlFor="platform-select" className="sr-only">
@@ -160,9 +119,8 @@ export function ProfilesView({
             <select
               id="platform-select"
               value={selectedPlatform}
-              disabled={writesRestricted}
               onChange={(e) => setSelectedPlatform(e.target.value as PlatformId)}
-              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 text-[13px] text-[#141517] disabled:opacity-50"
+              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 text-[13px] text-[#141517]"
             >
               {supportedPlatforms.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -180,7 +138,6 @@ export function ProfilesView({
               id="handle-input"
               type="text"
               value={username}
-              disabled={writesRestricted}
               onChange={(e) => setUsername(e.target.value)}
               placeholder={
                 selectedPlatform === 'codeforces'
@@ -189,13 +146,13 @@ export function ProfilesView({
                     ? 'e.g. neetcode'
                     : 'e.g. chokudai'
               }
-              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 font-mono text-[13px] text-[#141517] placeholder:text-[#75777E] disabled:opacity-50"
+              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 font-mono text-[13px] text-[#141517] placeholder:text-[#75777E]"
             />
           </div>
 
           <button
             type="submit"
-            disabled={isSubmitting || writesRestricted}
+            disabled={isSubmitting}
             className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[#141517] px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-45 transition-colors"
           >
             <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -355,7 +312,7 @@ export function ProfilesView({
                     <button
                       type="button"
                       onClick={() => handleSync(profile.id)}
-                      disabled={syncingId === profile.id || writesRestricted}
+                      disabled={syncingId === profile.id}
                       className="inline-flex items-center gap-1.5 rounded-full bg-[#141517] px-3.5 py-1.5 text-[12px] font-medium text-[#FAF8F3] disabled:opacity-45"
                     >
                       <RefreshCw
@@ -372,7 +329,7 @@ export function ProfilesView({
                         <button
                           type="button"
                           onClick={() => handleDelete(profile.id)}
-                          disabled={deletingId === profile.id || writesRestricted}
+                          disabled={deletingId === profile.id}
                           className="rounded-full bg-[#DC2626] px-3 py-1.5 text-[12px] font-medium text-white"
                         >
                           Confirm
@@ -388,9 +345,8 @@ export function ProfilesView({
                     ) : (
                       <button
                         type="button"
-                        disabled={writesRestricted}
                         onClick={() => setConfirmDeleteId(profile.id)}
-                        className="inline-flex items-center gap-1 text-[12px] text-[#75777E] hover:text-[#DC2626] disabled:opacity-45"
+                        className="inline-flex items-center gap-1 text-[12px] text-[#75777E] hover:text-[#DC2626]"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Disconnect

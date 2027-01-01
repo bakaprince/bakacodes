@@ -5,10 +5,11 @@ import { platformRoutes } from './routes/platform.routes.js';
 import { profileRoutes } from './routes/profile.routes.js';
 import { problemRoutes } from './routes/problem.routes.js';
 import { intelligenceRoutes } from './routes/intelligence.routes.js';
+import { authRoutes } from './routes/auth.routes.js';
 import { fail, ok } from './utils/response.js';
-import { getWriteAccessMode } from './middleware/write-guard.js';
+import type { AppVariables } from './middleware/auth-guard.js';
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
 const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173',
@@ -46,11 +47,12 @@ app.get('/api/v1/health', (c) => {
   return ok(c, {
     status: 'healthy',
     service: 'bakacodes-api',
-    version: '0.1.0',
-    writeAccessMode: getWriteAccessMode(c.env),
+    version: '0.2.0',
+    authRequired: true,
   });
 });
 
+app.route('/api/v1/auth', authRoutes);
 app.route('/api/v1/platforms', platformRoutes);
 app.route('/api/v1/profiles', profileRoutes);
 app.route('/api/v1/problems', problemRoutes);
