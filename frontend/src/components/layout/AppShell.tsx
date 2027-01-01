@@ -328,15 +328,47 @@ export function AppShell({
 
       {/* Main Cream Workspace */}
       <div className={`flex-1 flex flex-col min-w-0 pb-[64px] md:pb-0 ${mainPadding}`}>
-        {/* Top Utility Bar (Intelly Scoped Search Pill + Circular Dark Action Icons) */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#F4F1EA]/95 backdrop-blur-sm px-4 md:px-6 py-3.5">
+        {/* Top Utility Bar: Circle-style Top Nav Tabs + Scoped Search + Account Pill */}
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-[#F4F1EA]/95 backdrop-blur-sm px-4 md:px-6 py-3.5">
+          {/* Top-Left: Distinct Workspace Tabs (Circle-inspired) */}
+          <nav
+            aria-label="Quick workspace tabs"
+            className="hidden lg:flex items-center gap-1 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] p-1 shrink-0"
+          >
+            {(
+              [
+                { id: 'dashboard', label: 'OVERVIEW' },
+                { id: 'discover', label: 'CATALOG' },
+                { id: 'similar', label: 'SIMILARITY' },
+                { id: 'analytics', label: 'INSIGHTS' },
+              ] as const
+            ).map((tab) => {
+              const active = activeSection === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onNavigate(tab.id)}
+                  className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.04em] transition-colors ${
+                    active
+                      ? 'bg-[#141517] text-[#FAF8F3]'
+                      : 'text-[#5C5E63] hover:text-[#141517]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Center: Scoped Search Pill */}
           <button
             type="button"
             onClick={onOpenSearch}
-            className="flex-1 max-w-[680px] h-[42px] flex items-center justify-between gap-3 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] pl-1.5 pr-3 text-left hover:border-[#C5BEB0] transition-colors"
+            className="flex-1 max-w-[460px] h-[40px] flex items-center justify-between gap-3 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] pl-1.5 pr-3 text-left hover:border-[#C5BEB0] transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#F5BCE0] text-[#141517] shrink-0">
+              <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#F5BCE0] text-[#141517] shrink-0">
                 <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
               </span>
               <span className="truncate text-[13px] text-[#75777E]">
@@ -344,37 +376,19 @@ export function AppShell({
               </span>
             </div>
 
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] text-[#75777E] mr-0.5">In:</span>
-              <span className="rounded-full bg-[#141517] px-2.5 py-0.5 text-[11px] font-medium text-[#FAF8F3]">
-                Problems
-              </span>
-              <span className="rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] text-[#4E5056]">
-                Topics
-              </span>
-              <span className="hidden lg:inline rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-2.5 py-0.5 text-[11px] text-[#4E5056]">
-                Similar
-              </span>
-            </div>
+            <kbd className="hidden sm:inline rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-2 py-0.5 font-mono text-[10px] text-[#5C5E63]">
+              /
+            </kbd>
           </button>
 
-          {/* Right Circular Dark Icon Buttons */}
+          {/* Right: Single Refresh Button + Signed-in Account Chip (no duplicate profile/settings icons) */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('profiles')}
-              aria-label="Connected Profiles"
-              title="Profiles & Sync"
-              className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] transition-colors"
-            >
-              <UserCheck className="h-4 w-4" strokeWidth={1.6} />
-            </button>
             <button
               type="button"
               onClick={onRefreshAll}
               disabled={isRefreshing}
               aria-label="Refresh data"
-              title="Refresh"
+              title="Sync & Refresh"
               className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-50 transition-colors"
             >
               <RefreshCw
@@ -382,15 +396,15 @@ export function AppShell({
                 strokeWidth={1.6}
               />
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('settings')}
-              aria-label="Settings"
-              title="Settings"
-              className="hidden sm:flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] transition-colors"
-            >
-              <Settings className="h-4 w-4" strokeWidth={1.6} />
-            </button>
+
+            <div className="hidden sm:flex items-center gap-2 rounded-full border border-[#E7E2D8] bg-[#FAF8F3] pl-1.5 pr-3 py-1">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F5BCE0] font-mono text-[11px] font-semibold uppercase text-[#141517]">
+                {user.username.slice(0, 1)}
+              </span>
+              <span className="font-mono text-[11px] font-medium text-[#141517]">
+                @{user.username}
+              </span>
+            </div>
           </div>
         </header>
 

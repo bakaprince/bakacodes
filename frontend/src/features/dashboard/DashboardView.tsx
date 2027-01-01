@@ -552,7 +552,7 @@ export function DashboardView({
                             />
                           </div>
                         </div>
-                        <span className="rounded-full bg-[#FAF8F3] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#141517]">
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FAF8F3] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#141517]">
                           {activeItem.badge}
                         </span>
                       </div>
