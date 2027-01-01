@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -51,7 +52,6 @@ export function DashboardView({
     );
   }
 
-  // Queue items: real recommendations when profiles are connected, otherwise curated catalog starter
   const queueItems =
     recommendations.length > 0
       ? recommendations.slice(0, 4).map((r) => ({
@@ -69,9 +69,10 @@ export function DashboardView({
 
   const activeItem = queueItems[selectedQueueIdx] ?? queueItems[0]!;
 
-  // Calendar month calculation
   const now = new Date();
-  const displayDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + calendarOffset, 1));
+  const displayDate = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + calendarOffset, 1)
+  );
   const monthLabel = displayDate.toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
@@ -80,7 +81,7 @@ export function DashboardView({
   const year = displayDate.getUTCFullYear();
   const month = displayDate.getUTCMonth();
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const firstWeekday = (displayDate.getUTCDay() + 6) % 7; // Monday = 0
+  const firstWeekday = (displayDate.getUTCDay() + 6) % 7;
 
   const activeDates = new Set(
     (analytics?.activityTimeline ?? []).map((pt) => pt.date)
@@ -100,16 +101,16 @@ export function DashboardView({
       return (v === 'OK' || v === 'AC') && new Date(a.submittedAt).getTime() >= sevenDaysAgo;
     }).length;
 
-  const activityBars = (analytics?.activityTimeline ?? []).slice(-8);
-  const maxBar = Math.max(1, ...activityBars.map((b) => b.submissions));
+  const weeklyPct = Math.min(100, Math.round((weeklyAccepted / Math.max(1, weeklyGoal)) * 100));
 
+  const activityBars = (analytics?.activityTimeline ?? []).slice(-7);
+  const maxBar = Math.max(1, ...activityBars.map((b) => b.submissions));
   const ratingPts = analytics?.ratingSeries[0]?.points.slice(-10) ?? [];
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
       {/* Main Center Column (8 Cols) */}
       <div className="xl:col-span-8 space-y-5">
-        {/* Greeting Header */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.02em] text-[#141517]">
@@ -134,7 +135,6 @@ export function DashboardView({
           </button>
         </div>
 
-        {/* Empty-state prompt if 0 profiles */}
         {profiles.length === 0 && (
           <section className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -157,52 +157,60 @@ export function DashboardView({
           </section>
         )}
 
-        {/* Intelly 2x2 Pastel Bento Grid */}
+        {/* Intelly 2x2 Pastel Bento Grid with Circular ↗ Gateways, Track Bars & Milestone */}
         <section className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          {/* Card 1: Butter Yellow — Solved & Activity */}
-          <div className="md:col-span-5 rounded-[20px] bg-[#F3D96B] p-5 flex flex-col justify-between min-h-[168px]">
+          {/* Card 1: Butter Yellow — Solved & Activity (Circle full-height track bars) */}
+          <div className="md:col-span-5 rounded-[20px] bg-[#F3D96B] p-5 flex flex-col justify-between min-h-[176px]">
             <div>
-              <h2 className="text-[15px] font-semibold text-[#141517]">Solved & Activity:</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-semibold text-[#141517]">Solved & Activity</h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('analytics')}
+                  aria-label="Open analytics"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:scale-105 transition-transform"
+                >
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <div>
                   <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
                     {analytics?.totalSolved ?? '—'}
                   </p>
-                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">
-                    TOTAL
-                  </p>
+                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">TOTAL</p>
                 </div>
                 <div>
                   <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
                     {weeklyAccepted}
                   </p>
-                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">
-                    7D AC
-                  </p>
+                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">7D AC</p>
                 </div>
                 <div>
                   <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
                     {weeklyGoal}
                   </p>
-                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">
-                    GOAL
-                  </p>
+                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">GOAL</p>
                 </div>
               </div>
             </div>
 
-            {/* Mini Bar Chart */}
-            <div className="mt-4 flex items-end gap-2 h-[44px]">
+            {/* Thin Vertical Bars Inside Full-Height Rounded Tracks */}
+            <div className="mt-4 flex items-end gap-2.5 h-[48px]">
               {activityBars.length > 0 ? (
                 activityBars.map((b) => (
                   <div
                     key={b.date}
                     title={`${b.date}: ${b.submissions} submissions`}
-                    className="flex-1 rounded-full bg-[#141517]"
-                    style={{
-                      height: `${Math.max(18, Math.round((b.submissions / maxBar) * 100))}%`,
-                    }}
-                  />
+                    className="flex-1 h-full rounded-full bg-[#141517]/12 flex items-end p-[2px]"
+                  >
+                    <div
+                      className="w-full rounded-full bg-[#141517]"
+                      style={{
+                        height: `${Math.max(16, Math.round((b.submissions / maxBar) * 100))}%`,
+                      }}
+                    />
+                  </div>
                 ))
               ) : (
                 <p className="text-[11px] text-[#141517]/70">
@@ -212,34 +220,38 @@ export function DashboardView({
             </div>
           </div>
 
-          {/* Card 2: Blossom Pink — Rating Trajectory */}
-          <div className="md:col-span-7 rounded-[20px] bg-[#F5BCE0] p-5 flex flex-col justify-between min-h-[168px]">
+          {/* Card 2: Blossom Pink — Rating Summary */}
+          <div className="md:col-span-7 rounded-[20px] bg-[#F5BCE0] p-5 flex flex-col justify-between min-h-[176px]">
             <div>
-              <h2 className="text-[15px] font-semibold text-[#141517]">Rating summary:</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-semibold text-[#141517]">Rating summary</h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('analytics')}
+                  aria-label="Open rating analytics"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:scale-105 transition-transform"
+                >
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <div>
                   <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
                     {analytics?.highestRating?.rating ?? '—'}
                   </p>
-                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">
-                    PEAK
-                  </p>
+                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">PEAK</p>
                 </div>
                 <div>
                   <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
                     {analytics?.highestRating?.platformId.toUpperCase() ?? '—'}
                   </p>
-                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">
-                    PLATFORM
-                  </p>
+                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">PLATFORM</p>
                 </div>
                 <div>
                   <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
                     {ratingPts.length > 0 ? ratingPts.length : '—'}
                   </p>
-                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">
-                    CONTESTS
-                  </p>
+                  <p className="text-[10px] font-medium uppercase text-[#141517]/70">CONTESTS</p>
                 </div>
               </div>
             </div>
@@ -273,40 +285,58 @@ export function DashboardView({
             )}
           </div>
 
-          {/* Card 3: Sage Olive — Difficulty Split */}
-          <div className="md:col-span-6 rounded-[20px] bg-[#AFC072] p-5 flex flex-col justify-between">
-            <h2 className="text-[15px] font-semibold text-[#141517]">By difficulty:</h2>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+          {/* Card 3: Sage Olive — Weekly Goal Milestone Track (Be.run-inspired) */}
+          <div className="md:col-span-6 rounded-[20px] bg-[#AFC072] p-5 flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between">
               <div>
-                <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
-                  {analytics?.difficultyBreakdown.hasData
-                    ? analytics.difficultyBreakdown.easy
-                    : '—'}
+                <h2 className="text-[15px] font-semibold text-[#141517]">Weekly Practice Plan</h2>
+                <p className="text-[11px] text-[#141517]/75">
+                  {weeklyPct}% of {weeklyGoal}-problem target
                 </p>
-                <p className="text-[10px] font-medium uppercase text-[#141517]/75">EASY</p>
               </div>
-              <div>
-                <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
-                  {analytics?.difficultyBreakdown.hasData
-                    ? analytics.difficultyBreakdown.medium
-                    : '—'}
-                </p>
-                <p className="text-[10px] font-medium uppercase text-[#141517]/75">MEDIUM</p>
+              <button
+                type="button"
+                onClick={() => onNavigate('settings')}
+                aria-label="Adjust weekly goal"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:scale-105 transition-transform"
+              >
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5 pt-3">
+              <div className="relative h-2.5 w-full rounded-full bg-[#FAF8F3]/60">
+                <div
+                  className="h-full rounded-full bg-[#141517] transition-all"
+                  style={{ width: `${weeklyPct}%` }}
+                />
+                <span
+                  className="absolute -top-6 -translate-x-1/2 rounded-full bg-[#141517] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FAF8F3] tabular-nums"
+                  style={{ left: `${Math.min(92, Math.max(8, weeklyPct))}%` }}
+                >
+                  {weeklyAccepted} AC
+                </span>
               </div>
-              <div>
-                <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
-                  {analytics?.difficultyBreakdown.hasData
-                    ? analytics.difficultyBreakdown.hard
-                    : '—'}
-                </p>
-                <p className="text-[10px] font-medium uppercase text-[#141517]/75">HARD</p>
+              <div className="flex justify-between font-mono text-[10px] text-[#141517]/75">
+                <span>0</span>
+                <span>{weeklyGoal} goal</span>
               </div>
             </div>
           </div>
 
           {/* Card 4: Periwinkle Blue — Connected Platforms */}
           <div className="md:col-span-6 rounded-[20px] bg-[#B9CBEF] p-5 flex flex-col justify-between">
-            <h2 className="text-[15px] font-semibold text-[#141517]">Platforms & Sync:</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-[#141517]">Platforms & Sync</h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('profiles')}
+                aria-label="Manage platforms"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:scale-105 transition-transform"
+              >
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <div>
                 <p className="font-mono text-[18px] font-semibold tabular-nums text-[#141517]">
@@ -336,7 +366,7 @@ export function DashboardView({
           </div>
         </section>
 
-        {/* Intelly Connected Master-Detail Split (Queue List <-> Pink Detail Panel) */}
+        {/* Connected Master-Detail Split */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-[#141517]">
@@ -352,7 +382,6 @@ export function DashboardView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-0 rounded-[20px] overflow-hidden border border-[#E7E2D8] bg-[#FAF8F3]">
-            {/* Left List */}
             <div className="md:col-span-6 p-3 space-y-2">
               {queueItems.map((item, idx) => {
                 const isSelected = idx === selectedQueueIdx;
@@ -383,7 +412,6 @@ export function DashboardView({
               })}
             </div>
 
-            {/* Right Connected Pink Detail Panel */}
             <div className="md:col-span-6 bg-[#F5BCE0] p-5 flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
@@ -444,73 +472,80 @@ export function DashboardView({
         </section>
       </div>
 
-      {/* Right Rail (4 Cols): Monthly Activity Calendar + Recent Timeline */}
-      <aside className="xl:col-span-4 rounded-[20px] border border-[#E7E2D8] bg-[#FAF8F3] p-5 space-y-5">
-        {/* Month Header */}
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setCalendarOffset((o) => o - 1)}
-            aria-label="Previous month"
-            className="rounded-full p-1 text-[#4E5056] hover:bg-[#EDE9E0]"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="rounded-full bg-[#F5BCE0] px-3.5 py-1 text-[12px] font-semibold text-[#141517]">
-            {monthLabel}
-          </span>
-          <button
-            type="button"
-            onClick={() => setCalendarOffset((o) => o + 1)}
-            aria-label="Next month"
-            className="rounded-full p-1 text-[#4E5056] hover:bg-[#EDE9E0]"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Calendar Grid */}
-        <div className="grid grid-cols-7 gap-y-2 text-center">
-          {['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].map((d) => (
-            <span key={d} className="font-mono text-[10px] font-medium text-[#75777E]">
-              {d}
-            </span>
-          ))}
-          {Array.from({ length: firstWeekday }).map((_, i) => (
-            <span key={`empty-${i}`} />
-          ))}
-          {Array.from({ length: daysInMonth }).map((_, idx) => {
-            const dayNum = idx + 1;
-            const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-            const isToday = iso === todayIso;
-            const hasActivity = activeDates.has(iso);
-            return (
-              <span
-                key={iso}
-                className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full font-mono text-[11px] tabular-nums ${
-                  isToday
-                    ? 'bg-[#F5BCE0] font-semibold text-[#141517]'
-                    : hasActivity
-                      ? 'bg-[#AFC072]/60 font-medium text-[#141517]'
-                      : 'text-[#4E5056]'
-                }`}
+      {/* Right Rail (4 Cols): Be.run Dark Obsidian Calendar + Recent Timeline */}
+      <aside className="xl:col-span-4 space-y-4">
+        {/* Dark Training/Practice Calendar Card (Be.run-inspired) */}
+        <div className="rounded-[20px] bg-[#141517] text-[#FAF8F3] p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[15px] font-semibold">Practice Days</h3>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setCalendarOffset((o) => o - 1)}
+                aria-label="Previous month"
+                className="rounded-full p-1 text-[#8C8D92] hover:bg-[#242629] hover:text-[#FAF8F3]"
               >
-                {dayNum}
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="font-mono text-[11px] text-[#FAF8F3] px-1">
+                {monthLabel}
               </span>
-            );
-          })}
+              <button
+                type="button"
+                onClick={() => setCalendarOffset((o) => o + 1)}
+                aria-label="Next month"
+                className="rounded-full p-1 text-[#8C8D92] hover:bg-[#242629] hover:text-[#FAF8F3]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-y-2 text-center">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+              <span key={`${d}-${i}`} className="font-mono text-[10px] text-[#8C8D92]">
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: firstWeekday }).map((_, i) => (
+              <span key={`empty-${i}`} />
+            ))}
+            {Array.from({ length: daysInMonth }).map((_, idx) => {
+              const dayNum = idx + 1;
+              const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+              const isToday = iso === todayIso;
+              const hasActivity = activeDates.has(iso);
+              return (
+                <span
+                  key={iso}
+                  className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full font-mono text-[11px] tabular-nums ${
+                    hasActivity
+                      ? 'bg-[#F3D96B] font-semibold text-[#141517]'
+                      : isToday
+                        ? 'border border-[#FAF8F3]/60 text-[#FAF8F3]'
+                        : 'text-[#8C8D92]'
+                  }`}
+                >
+                  {dayNum}
+                </span>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-4 border-t border-[#242629] pt-3 text-[11px] text-[#8C8D92]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full border border-[#FAF8F3]/70" />
+              Today
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#F3D96B]" />
+              Active day
+            </span>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('profiles')}
-          className="w-full h-[38px] rounded-full bg-[#141517] text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] transition-colors"
-        >
-          Manage & Sync Profiles
-        </button>
-
-        {/* Recent Activity Timeline */}
-        <div className="border-t border-[#E7E2D8] pt-4 space-y-3">
+        {/* Recent Activity Timeline Card */}
+        <div className="rounded-[20px] border border-[#E7E2D8] bg-[#FAF8F3] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-[14px] font-semibold text-[#141517]">Recent timeline</h3>
             <span className="font-mono text-[11px] text-[#75777E]">

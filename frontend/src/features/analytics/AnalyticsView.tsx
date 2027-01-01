@@ -68,9 +68,56 @@ export function AnalyticsView({
     10,
     analytics.topicDistribution[0]?.solvedCount ?? 10
   );
+  const activeDaysCount = analytics.activityTimeline.length;
+  const consistencyPct = Math.min(100, Math.round((activeDaysCount / 30) * 100));
 
   return (
     <div className="space-y-6">
+      {/* Circle-inspired Consistency Gauge Banner */}
+      <section className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[16px] font-semibold text-[#141517]">
+              30-Day Practice Consistency
+            </h2>
+            <span className="rounded-full bg-[#AFC072]/50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#141517]">
+              {activeDaysCount} active days
+            </span>
+          </div>
+          <p className="text-[13px] text-[#4E5056]">
+            Derived strictly from fetched recent submission timestamps across your
+            connected platforms.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 shrink-0">
+          <div className="text-right">
+            <span className="font-mono text-[28px] font-semibold tabular-nums text-[#141517]">
+              {consistencyPct}%
+            </span>
+            <p className="font-mono text-[10px] uppercase text-[#75777E]">CONSISTENCY</p>
+          </div>
+          <svg viewBox="0 0 80 48" className="w-[80px] h-[48px]" aria-hidden="true">
+            <path
+              d="M 8 42 A 32 32 0 0 1 72 42"
+              fill="none"
+              stroke="#EDE9E0"
+              strokeWidth="7"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 8 42 A 32 32 0 0 1 72 42"
+              fill="none"
+              stroke="#141517"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray="100.5"
+              strokeDashoffset={100.5 - (consistencyPct / 100) * 100.5}
+            />
+          </svg>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="rounded-[20px] bg-[#F5BCE0] p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
