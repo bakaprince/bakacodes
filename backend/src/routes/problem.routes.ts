@@ -27,6 +27,7 @@ problemRoutes.get('/', (c) => {
   const {
     search,
     platform,
+    platforms,
     difficulty,
     topic,
     dataStructure,
@@ -37,6 +38,18 @@ problemRoutes.get('/', (c) => {
   } = parsed.data;
 
   let filtered = [...SEED_PROBLEMS];
+
+  if (platforms) {
+    const allowedSet = new Set(
+      platforms
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
+    );
+    if (allowedSet.size > 0) {
+      filtered = filtered.filter((p) => allowedSet.has(p.platformId));
+    }
+  }
 
   if (excludeIds) {
     const excludedSet = new Set(

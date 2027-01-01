@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "BakaCodes Sync",
+  "version": "0.1.0",
+  "description": "Sync your full LeetCode progress and CodeChef, GeeksforGeeks, and HackerRank profiles directly to BakaCodes.",
+  "icons": {
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "https://www.codechef.com/*",
+    "https://www.geeksforgeeks.org/*",
+    "https://auth.geeksforgeeks.org/*",
+    "https://www.hackerrank.com/*",
+    "http://localhost:5173/*",
+    "http://127.0.0.1:8787/*",
+    "https://bakacodes.bakaprince-dev.workers.dev/*",
+    "https://bakacodes-api.bakaprince-dev.workers.dev/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BakaCodes Sync",
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://leetcode.com/*",
+        "https://www.codechef.com/*",
+        "https://www.geeksforgeeks.org/*",
+        "https://auth.geeksforgeeks.org/*",
+        "https://www.hackerrank.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sync@bakacodes.dev",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent"]
+      }
+    }
+  }
+}

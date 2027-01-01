@@ -7,16 +7,18 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import type { ProblemRecord, SimilarProblemMatch } from '@bakacodes/shared';
+import { PLATFORM_REGISTRY, type PlatformId, type ProblemRecord, type SimilarProblemMatch } from '@bakacodes/shared';
 import { api, type ProblemCatalogResponse } from '../../services/api.js';
 import { PlatformDotLabel } from '../../components/icons/platforms/PlatformIcon.js';
 import { DifficultyBadge } from '../../components/shared/StatusBadge.js';
 import { HonestyPill } from '../../components/shared/HonestyPill.js';
+import { Skeleton } from '../../components/shared/Skeleton.js';
 import type { TableDensity } from '../settings/SettingsView.js';
 
 interface ProblemDiscoveryViewProps {
   initialTopic?: string;
   platformMode: string;
+  connectedPlatformIds: PlatformId[];
   solvedProblemIds: string[];
   tableDensity: TableDensity;
   onInspectSimilar: (problemId: string) => void;
@@ -25,6 +27,7 @@ interface ProblemDiscoveryViewProps {
 export function ProblemDiscoveryView({
   initialTopic = '',
   platformMode,
+  connectedPlatformIds,
   solvedProblemIds,
   tableDensity,
   onInspectSimilar,
@@ -60,6 +63,11 @@ export function ProblemDiscoveryView({
     [solvedProblemIds]
   );
 
+  const allowedPlatformsParam = useMemo(
+    () => (connectedPlatformIds.length > 0 ? connectedPlatformIds.join(',') : undefined),
+    [connectedPlatformIds]
+  );
+
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
@@ -69,6 +77,7 @@ export function ProblemDiscoveryView({
       .getProblems({
         search: search.trim() || undefined,
         platform: platform || undefined,
+        platforms: allowedPlatformsParam,
         difficulty: difficulty || undefined,
         topic: topic || undefined,
         excludeIds: excludeIdsParam,
@@ -102,7 +111,7 @@ export function ProblemDiscoveryView({
     return () => {
       cancelled = true;
     };
-  }, [search, platform, difficulty, topic, excludeIdsParam, sort, page]);
+  }, [search, platform, allowedPlatformsParam, difficulty, topic, excludeIdsParam, sort, page]);
 
   useEffect(() => {
     if (!selectedProblem) {
@@ -336,15 +345,13 @@ export function ProblemDiscoveryView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex lg:hidden items-center gap-1 overflow-x-auto">
+            <div className="flex items-center gap-1 overflow-x-auto">
               {[
                 { id: '', label: 'All' },
-                { id: 'leetcode', label: 'LC' },
-                { id: 'codeforces', label: 'CF' },
-                { id: 'atcoder', label: 'AC' },
-                { id: 'hackerrank', label: 'HR' },
-                { id: 'codechef', label: 'CC' },
-                { id: 'geeksforgeeks', label: 'GFG' },
+                ...connectedPlatformIds.map((pid) => ({
+                  id: pid,
+                  label: PLATFORM_REGISTRY[pid].shortName,
+                })),
               ].map((pl) => (
                 <button
                   key={pl.id || 'all'}
@@ -439,8 +446,10 @@ export function ProblemDiscoveryView({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <section className="xl:col-span-7 rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] overflow-hidden">
           {isLoading ? (
-            <div className="p-8 text-center font-mono text-[12px] text-[#75777E]">
-              Loading catalog…
+            <div className="p-2.5 space-y-1.5" aria-busy="true" aria-label="Loading problems">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                <Skeleton key={i} className={`${rowHeight} rounded-[14px] bg-[#EDE9E0]`} />
+              ))}
             </div>
           ) : problems.length === 0 ? (
             <div className="min-h-[240px] flex flex-col items-center justify-center p-6 text-center space-y-2">

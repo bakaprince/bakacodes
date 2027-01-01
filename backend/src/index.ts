@@ -4,6 +4,8 @@ import type { Env } from './types/env.js';
 import { platformRoutes } from './routes/platform.routes.js';
 import { profileRoutes } from './routes/profile.routes.js';
 import { problemRoutes } from './routes/problem.routes.js';
+import { sheetRoutes } from './routes/sheet.routes.js';
+import { extensionRoutes } from './routes/extension.routes.js';
 import { intelligenceRoutes } from './routes/intelligence.routes.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { fail, ok } from './utils/response.js';
@@ -56,6 +58,8 @@ app.route('/api/v1/auth', authRoutes);
 app.route('/api/v1/platforms', platformRoutes);
 app.route('/api/v1/profiles', profileRoutes);
 app.route('/api/v1/problems', problemRoutes);
+app.route('/api/v1/sheets', sheetRoutes);
+app.route('/api/v1/extension', extensionRoutes);
 app.route('/api/v1', intelligenceRoutes);
 
 export default app;

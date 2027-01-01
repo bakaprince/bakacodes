@@ -130,15 +130,25 @@ export function buildAnalyticsOverview(profiles: ConnectedProfile[]): AnalyticsO
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const platformComparison = profiles.map((p) => ({
-    platformId: p.platformId,
-    username: p.username,
-    solvedCount: p.statistics?.solvedCount ?? null,
-    rating: p.statistics?.rating ?? null,
-    maxRating: p.statistics?.maxRating ?? null,
-    contestCount: p.statistics?.contestCount ?? null,
-    freshness: p.statistics?.freshness ?? 'unavailable',
-  }));
+  const platformComparison = profiles
+    .map((p) => ({
+      platformId: p.platformId,
+      username: p.username,
+      solvedCount: p.statistics?.solvedCount ?? null,
+      rating: p.statistics?.rating ?? null,
+      maxRating: p.statistics?.maxRating ?? null,
+      contestCount: p.statistics?.contestCount ?? null,
+      freshness: p.statistics?.freshness ?? 'unavailable',
+    }))
+    .sort((a, b) => {
+      const solvedDiff = (b.solvedCount ?? -1) - (a.solvedCount ?? -1);
+      if (solvedDiff !== 0) return solvedDiff;
+      const ratingDiff = (b.rating ?? -1) - (a.rating ?? -1);
+      if (ratingDiff !== 0) return ratingDiff;
+      const maxDiff = (b.maxRating ?? -1) - (a.maxRating ?? -1);
+      if (maxDiff !== 0) return maxDiff;
+      return (b.contestCount ?? -1) - (a.contestCount ?? -1);
+    });
 
   if (topicDistribution.length === 0) {
     notes.push(

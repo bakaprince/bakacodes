@@ -14,12 +14,16 @@ import {
   type UserPreferences,
 } from '@bakacodes/shared';
 import { AppShell, type NavSection } from './components/layout/AppShell.js';
+import { AppBootSkeleton } from './components/shared/Skeleton.js';
+import { NotFoundView } from './components/shared/NotFoundView.js';
+import { PrivacyView } from './components/shared/PrivacyView.js';
 import { CommandSearchModal } from './components/shared/CommandSearchModal.js';
 import { AuthView } from './features/auth/AuthView.js';
+import { AccountDeletedView } from './features/auth/AccountDeletedView.js';
 import { OnboardingWizard } from './features/onboarding/OnboardingWizard.js';
 import { DashboardView } from './features/dashboard/DashboardView.js';
 import { ProfilesView } from './features/profiles/ProfilesView.js';
-import { ProblemDiscoveryView } from './features/problems/ProblemDiscoveryView.js';
+import { ProblemSheetsView } from './features/sheets/ProblemSheetsView.js';
 import { SimilarProblemsView } from './features/problems/SimilarProblemsView.js';
 import { RecommendationsView } from './features/recommendations/RecommendationsView.js';
 import { AnalyticsView } from './features/analytics/AnalyticsView.js';
@@ -32,15 +36,66 @@ import {
 } from './services/api.js';
 import { buildScopedAnalytics } from './utils/scope-analytics.js';
 
+const SECTION_TO_PATH: Record<NavSection, string> = {
+  dashboard: '/',
+  discover: '/sheets',
+  similar: '/similar',
+  recommendations: '/queue',
+  analytics: '/analytics',
+  profiles: '/profiles',
+  settings: '/settings',
+};
+
+const PATH_TO_SECTION: Record<string, NavSection> = {
+  '/': 'dashboard',
+  '/index.html': 'dashboard',
+  '/dashboard': 'dashboard',
+  '/sheets': 'discover',
+  '/similar': 'similar',
+  '/queue': 'recommendations',
+  '/analytics': 'analytics',
+  '/profiles': 'profiles',
+  '/settings': 'settings',
+};
+
+function resolveRouteState(): {
+  section: NavSection;
+  notFound: boolean;
+  privacy: boolean;
+} {
+  if (typeof window === 'undefined') {
+    return { section: 'dashboard', notFound: false, privacy: false };
+  }
+  const normalized = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/privacy') {
+    return { section: 'dashboard', notFound: false, privacy: true };
+  }
+  const section = PATH_TO_SECTION[normalized];
+  if (section) {
+    return { section, notFound: false, privacy: false };
+  }
+  return { section: 'dashboard', notFound: true, privacy: false };
+}
+
+const exchangedOAuthCodes = new Set<string>();
+
 export function App() {
+  const initialRoute = resolveRouteState();
+  const [isPrivacyPage, setIsPrivacyPage] = useState(initialRoute.privacy);
+  const [isNotFound, setIsNotFound] = useState(initialRoute.notFound);
+  const [accountDeletedScreen, setAccountDeletedScreen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
+  const [isExchangingOAuth, setIsExchangingOAuth] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
-  const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [activeSection, setActiveSection] = useState<NavSection>(
+    initialRoute.section
+  );
   const [platformMode, setPlatformMode] = useState<'all' | PlatformId>('all');
   const [similarProblemId, setSimilarProblemId] = useState<string>('lc-875');
-  const [discoveryTopic, setDiscoveryTopic] = useState<string>('');
   const [searchOpen, setSearchOpen] = useState(false);
 
   const [preferences, setPreferences] = useState<UserPreferences>(
@@ -77,6 +132,11 @@ export function App() {
 
       setPlatforms(platRes.platforms);
       setProfiles(profRes.profiles);
+      setPlatformMode((prev) =>
+        prev === 'all' || profRes.profiles.some((p) => p.platformId === prev)
+          ? prev
+          : 'all'
+      );
       setAnalytics(analyticsRes);
       setRecommendations(recRes.recommendations);
       setRevisionProblems(recRes.revisionProblems);
@@ -98,12 +158,130 @@ export function App() {
     }
   }, []);
 
-  // Restore session on mount if token exists
+  const navigateToSection = useCallback((section: NavSection) => {
+    setIsNotFound(false);
+    setActiveSection((prev) => {
+      const targetPath = SECTION_TO_PATH[section];
+      if (prev === section && window.location.pathname === targetPath) {
+        return prev;
+      }
+      window.history.pushState({ section }, '', targetPath);
+      return section;
+    });
+  }, []);
+
+  // Sync browser Back/Forward buttons with clean path URLs
   useEffect(() => {
+    if (!isNotFound && window.location.hash) {
+      window.history.replaceState(
+        { section: activeSection },
+        '',
+        SECTION_TO_PATH[activeSection]
+      );
+    }
+
+    const handlePopState = (e: PopStateEvent) => {
+      const stateSection = e.state?.section as NavSection | undefined;
+      if (stateSection && SECTION_TO_PATH[stateSection]) {
+        setIsNotFound(false);
+        setActiveSection(stateSection);
+        return;
+      }
+      const next = resolveRouteState();
+      setIsPrivacyPage(next.privacy);
+      setIsNotFound(next.notFound);
+      setActiveSection(next.section);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Handle Google OAuth callback (popup or full-page) and restore existing session on mount
+  useEffect(() => {
+    const completeOAuthExchange = (code: string) => {
+      if (exchangedOAuthCodes.has(code)) return;
+      exchangedOAuthCodes.add(code);
+
+      setAuthError(null);
+      setIsExchangingOAuth(true);
+      setAuthChecking(false);
+      api
+        .exchangeGoogleCode(code)
+        .then(async (res) => {
+          setSessionToken(res.token);
+          setUser(res.user);
+          setPreferences(res.preferences);
+          setNeedsOnboarding(Boolean(res.isNewUser));
+          await loadAuthenticatedData(true);
+        })
+        .catch((err) => {
+          setSessionToken(null);
+          setUser(null);
+          setAuthError(
+            err instanceof Error ? err.message : 'Google sign-in failed.'
+          );
+        })
+        .finally(() => {
+          setIsExchangingOAuth(false);
+        });
+    };
+
+    const handlePopupMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const payload = event.data as
+        | { type?: string; code?: string; error?: string }
+        | null;
+      if (!payload) return;
+      if (payload.type === 'BAKACODES_OAUTH_CODE' && payload.code) {
+        completeOAuthExchange(payload.code);
+      } else if (payload.type === 'BAKACODES_OAUTH_ERROR' && payload.error) {
+        setAuthError(payload.error);
+      }
+    };
+
+    window.addEventListener('message', handlePopupMessage);
+
+    const params = new URLSearchParams(window.location.search);
+    const oauthCode = params.get('oauth_code');
+    const oauthError = params.get('auth_error');
+    const isPopupCallback = params.get('oauth_popup') === '1';
+
+    if (isPopupCallback && window.opener && !window.opener.closed) {
+      if (oauthCode) {
+        window.opener.postMessage(
+          { type: 'BAKACODES_OAUTH_CODE', code: oauthCode },
+          window.location.origin
+        );
+      } else if (oauthError) {
+        window.opener.postMessage(
+          { type: 'BAKACODES_OAUTH_ERROR', error: oauthError },
+          window.location.origin
+        );
+      }
+      window.close();
+      return () => window.removeEventListener('message', handlePopupMessage);
+    }
+
+    if (oauthCode || oauthError) {
+      window.history.replaceState({ section: 'dashboard' }, '', '/');
+    }
+
+    if (oauthError) {
+      setAuthError(oauthError);
+      setAuthChecking(false);
+      return () => window.removeEventListener('message', handlePopupMessage);
+    }
+
+    if (oauthCode) {
+      completeOAuthExchange(oauthCode);
+      return () => window.removeEventListener('message', handlePopupMessage);
+    }
+
     const token = getSessionToken();
     if (!token) {
       setAuthChecking(false);
-      return;
+      return () => window.removeEventListener('message', handlePopupMessage);
     }
 
     api
@@ -120,39 +298,57 @@ export function App() {
       .finally(() => {
         setAuthChecking(false);
       });
+
+    return () => window.removeEventListener('message', handlePopupMessage);
   }, [loadAuthenticatedData]);
 
-  const handleLogin = async (username: string, password: string) => {
-    const res = await api.login(username, password);
-    setSessionToken(res.token);
-    setUser(res.user);
-    setPreferences(res.preferences);
-    setNeedsOnboarding(false);
-    await loadAuthenticatedData(true);
-  };
-
-  const handleSignup = async (username: string, password: string) => {
-    const res = await api.signup(username, password);
-    setSessionToken(res.token);
-    setUser(res.user);
-    setPreferences(res.preferences);
-    setNeedsOnboarding(true);
-    await loadAuthenticatedData(true);
-  };
-
   const handleLogout = async () => {
+    setIsLoggingOut(true);
     try {
-      await api.logout();
-    } catch {
-      // Ignore logout network errors
+      await Promise.all([
+        api.logout().catch(() => undefined),
+        new Promise((r) => window.setTimeout(r, 220)),
+      ]);
+    } finally {
+      setSessionToken(null);
+      setUser(null);
+      setProfiles([]);
+      setAnalytics(null);
+      setRecommendations([]);
+      setNeedsOnboarding(false);
+      setActiveSection('dashboard');
+      window.history.replaceState({ section: 'dashboard' }, '', '/');
+      setIsLoggingOut(false);
     }
+  };
+
+  const handleDeleteAccount = async () => {
+    await api.deleteAccount();
     setSessionToken(null);
     setUser(null);
     setProfiles([]);
     setAnalytics(null);
     setRecommendations([]);
+    setRevisionProblems([]);
+    setSolvedCatalogProblems([]);
     setNeedsOnboarding(false);
     setActiveSection('dashboard');
+    setAccountDeletedScreen(true);
+  };
+
+  const handleCompleteProfile = async (input: {
+    firstName: string;
+    lastName: string;
+    username: string;
+  }) => {
+    const res = await api.completeProfile(input);
+    setUser(res.user);
+  };
+
+  const handleCompleteOnboarding = async () => {
+    const res = await api.completeOnboarding();
+    setUser(res.user);
+    setNeedsOnboarding(false);
   };
 
   const handleUpdatePreferences = async (patch: UpdatePreferencesInput) => {
@@ -179,64 +375,115 @@ export function App() {
 
   const handleInspectSimilar = (problemId: string) => {
     setSimilarProblemId(problemId);
-    setActiveSection('similar');
+    navigateToSection('similar');
   };
 
   const handleSelectProblemFromSearch = (problem: ProblemRecord) => {
     setSimilarProblemId(problem.id);
-    setActiveSection('similar');
+    navigateToSection('similar');
   };
 
-  const handleSelectTopicFromSearch = (topic: string) => {
-    setDiscoveryTopic(topic);
-    setActiveSection('discover');
+  const handleSelectTopicFromSearch = (_topic: string) => {
+    navigateToSection('discover');
   };
 
-  if (authChecking) {
+  if (isPrivacyPage) {
     return (
-      <div className="min-h-screen bg-[#F4F1EA] flex items-center justify-center font-mono text-[13px] text-[#5C5E63]">
-        Restoring session…
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <AuthView onLogin={handleLogin} onSignup={handleSignup} />;
-  }
-
-  if (needsOnboarding) {
-    return (
-      <OnboardingWizard
-        username={user.username}
-        platforms={platforms}
-        onConnectPlatform={handleConnectProfile}
-        onComplete={() => setNeedsOnboarding(false)}
+      <PrivacyView
+        onGoHome={() => {
+          window.history.replaceState({ section: 'dashboard' }, '', '/');
+          setActiveSection('dashboard');
+          setIsPrivacyPage(false);
+        }}
       />
     );
   }
 
+  if (isNotFound) {
+    return (
+      <NotFoundView
+        onGoHome={() => {
+          window.history.replaceState({ section: 'dashboard' }, '', '/');
+          setActiveSection('dashboard');
+          setIsNotFound(false);
+        }}
+      />
+    );
+  }
+
+  if (accountDeletedScreen) {
+    return <AccountDeletedView onFinish={() => setAccountDeletedScreen(false)} />;
+  }
+
+  if (authChecking) {
+    return <AppBootSkeleton />;
+  }
+
+  if (!user) {
+    return (
+      <AuthView
+        initialError={authError}
+        isExchanging={isExchangingOAuth}
+      />
+    );
+  }
+
+  if (needsOnboarding || !user.onboardingCompleted) {
+    return (
+      <div
+        className={`transition-opacity duration-200 ${
+          isLoggingOut ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <OnboardingWizard
+          user={user}
+          platforms={platforms}
+          onCompleteProfile={handleCompleteProfile}
+          onConnectPlatform={handleConnectProfile}
+          onComplete={handleCompleteOnboarding}
+          onLogout={() => void handleLogout()}
+        />
+      </div>
+    );
+  }
+
+  const connectedPlatformIds = Array.from(
+    new Set(profiles.map((p) => p.platformId))
+  );
   const scopedProfiles =
     platformMode === 'all'
       ? profiles
       : profiles.filter((p) => p.platformId === platformMode);
   const scopedAnalytics = buildScopedAnalytics(profiles, analytics, platformMode);
-  const scopedRecommendations =
-    platformMode === 'all'
-      ? recommendations
-      : recommendations.filter((r) => r.problem.platformId === platformMode);
-  const scopedRevision =
-    platformMode === 'all'
-      ? revisionProblems
-      : revisionProblems.filter((r) => r.platformId === platformMode);
+  const scopedRecommendations = (
+    connectedPlatformIds.length > 0
+      ? recommendations.filter((r) =>
+          connectedPlatformIds.includes(r.problem.platformId)
+        )
+      : recommendations
+  ).filter(
+    (r) => platformMode === 'all' || r.problem.platformId === platformMode
+  );
+  const scopedRevision = (
+    connectedPlatformIds.length > 0
+      ? revisionProblems.filter((r) =>
+          connectedPlatformIds.includes(r.platformId)
+        )
+      : revisionProblems
+  ).filter((r) => platformMode === 'all' || r.platformId === platformMode);
 
   return (
-    <>
+    <div
+      className={`transition-opacity duration-200 ${
+        isLoggingOut ? 'opacity-0' : 'opacity-100'
+      }`}
+    >
       <AppShell
         user={user}
         activeSection={activeSection}
         platformMode={platformMode}
         onSelectPlatformMode={setPlatformMode}
-        onNavigate={setActiveSection}
+        onNavigate={navigateToSection}
         onOpenSearch={() => setSearchOpen(true)}
         onLogout={() => void handleLogout()}
         profiles={profiles}
@@ -261,7 +508,7 @@ export function App() {
             recommendations={scopedRecommendations}
             preferences={preferences}
             isLoading={isLoading}
-            onNavigate={setActiveSection}
+            onNavigate={navigateToSection}
             onInspectSimilar={handleInspectSimilar}
             onUpdatePreferences={handleUpdatePreferences}
           />
@@ -280,18 +527,13 @@ export function App() {
         )}
 
         {activeSection === 'discover' && (
-          <ProblemDiscoveryView
-            initialTopic={discoveryTopic}
-            platformMode={platformMode}
-            solvedProblemIds={solvedCatalogProblems.map((p) => p.id)}
-            tableDensity={preferences.tableDensity}
-            onInspectSimilar={handleInspectSimilar}
-          />
+          <ProblemSheetsView tableDensity={preferences.tableDensity} />
         )}
 
         {activeSection === 'similar' && (
           <SimilarProblemsView
             selectedProblemId={similarProblemId}
+            connectedPlatformIds={connectedPlatformIds}
             solvedCatalogProblems={solvedCatalogProblems}
             onSelectProblem={setSimilarProblemId}
           />
@@ -305,7 +547,7 @@ export function App() {
             recommendations={scopedRecommendations}
             revisionProblems={scopedRevision}
             isLoading={isLoading}
-            onNavigate={setActiveSection}
+            onNavigate={navigateToSection}
             onInspectSimilar={handleInspectSimilar}
           />
         )}
@@ -314,7 +556,7 @@ export function App() {
           <AnalyticsView
             analytics={scopedAnalytics}
             isLoading={isLoading}
-            onNavigate={setActiveSection}
+            onNavigate={navigateToSection}
           />
         )}
 
@@ -322,8 +564,14 @@ export function App() {
           <SettingsView
             user={user}
             preferences={preferences}
+            platforms={platforms}
+            profiles={profiles}
             onUpdatePreferences={handleUpdatePreferences}
+            onUpdateProfile={handleCompleteProfile}
+            onConnectPlatform={handleConnectProfile}
+            onDeleteProfile={handleDeleteProfile}
             onLogout={() => void handleLogout()}
+            onDeleteAccount={handleDeleteAccount}
           />
         )}
       </AppShell>
@@ -335,6 +583,6 @@ export function App() {
         onFindSimilar={handleInspectSimilar}
         onSelectTopic={handleSelectTopicFromSearch}
       />
-    </>
+    </div>
   );
 }

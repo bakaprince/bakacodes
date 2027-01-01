@@ -7,19 +7,16 @@ import {
   GitCompareArrows,
   LayoutDashboard,
   LogOut,
-  RefreshCw,
-  Search,
   Settings,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import {
-  PLATFORM_LIST,
-  type AuthUser,
-  type ConnectedProfile,
-  type PlatformId,
+import type {
+  AuthUser,
+  ConnectedProfile,
+  PlatformId,
 } from '@bakacodes/shared';
-import { PLATFORM_DOT_COLORS } from '../icons/platforms/PlatformIcon.js';
+import { BakaLogo } from '../icons/BakaLogo.js';
 
 export type NavSection =
   | 'dashboard'
@@ -50,8 +47,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'discover',
-    label: 'Problems',
-    shortLabel: 'Problems',
+    label: 'Problem Sheets',
+    shortLabel: 'Sheets',
     group: 'General',
     icon: Compass,
     shortcut: 'g p',
@@ -121,16 +118,11 @@ interface AppShellProps {
 }
 
 export function AppShell({
-  user,
   activeSection,
-  platformMode,
-  onSelectPlatformMode,
   onNavigate,
   onOpenSearch,
   onLogout,
   profiles,
-  isRefreshing,
-  onRefreshAll,
   children,
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
@@ -261,7 +253,7 @@ export function AppShell({
     <div className="min-h-screen bg-[#F4F1EA] text-[#141517] flex flex-col">
       {/* Intelly-Style Floating Obsidian Sidebar (Tablet & Desktop >= 768px) */}
       <aside
-        className={`hidden md:flex md:flex-col md:fixed md:top-3 md:bottom-3 md:left-3 rounded-[20px] bg-[#141517] text-[#FAF8F3] transition-[width] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] z-30 ${sidebarWidth}`}
+        className={`animate-sidebar-enter hidden md:flex md:flex-col md:fixed md:top-3 md:bottom-3 md:left-3 rounded-[20px] bg-[#141517] text-[#FAF8F3] transition-[width] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] z-30 ${sidebarWidth}`}
       >
         {/* Collapse Pill Button on Right Seam */}
         <button
@@ -272,30 +264,30 @@ export function AppShell({
           className="hidden xl:flex absolute -right-3 top-6 h-6 w-6 items-center justify-center rounded-full bg-[#F5BCE0] text-[#141517] shadow-sm hover:scale-105 transition-transform"
         >
           {collapsed ? (
-            <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+            <ChevronRight key="expand" className="animate-icon-blur h-3.5 w-3.5" strokeWidth={2.2} />
           ) : (
-            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.2} />
+            <ChevronLeft key="collapse" className="animate-icon-blur h-3.5 w-3.5" strokeWidth={2.2} />
           )}
         </button>
 
-        {/* Wordmark */}
-        <div className="flex h-[64px] items-center justify-center xl:justify-start px-5">
-          {!collapsed ? (
-            <span className="hidden xl:inline text-[20px] font-bold tracking-tight text-[#FAF8F3]">
+        {/* Wordmark + SVG Logo */}
+        <button
+          type="button"
+          onClick={() => onNavigate('dashboard')}
+          aria-label="Go to Dashboard"
+          title="Go to Dashboard"
+          className="flex h-[64px] w-full items-center justify-center xl:justify-start gap-2.5 px-4 text-left hover:opacity-90 transition-opacity cursor-pointer"
+        >
+          <BakaLogo size={28} />
+          {!collapsed && (
+            <span className="hidden xl:inline text-[19px] font-bold tracking-tight text-[#FAF8F3]">
               bakacodes
             </span>
-          ) : null}
-          <span
-            className={`${
-              collapsed ? 'inline' : 'inline xl:hidden'
-            } text-[16px] font-bold text-[#F5BCE0]`}
-          >
-            bc
-          </span>
-        </div>
+          )}
+        </button>
 
         {/* Navigation Groups */}
-        <nav aria-label="Primary navigation" className="flex-1 px-3 py-2 space-y-6 overflow-y-auto">
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-2 flex flex-col justify-between gap-6 overflow-y-auto">
           {renderNavGroup(generalItems, 'General')}
           {renderNavGroup(toolsItems, 'Tools')}
         </nav>
@@ -316,98 +308,11 @@ export function AppShell({
 
       {/* Main Cream Workspace */}
       <div className={`flex-1 flex flex-col min-w-0 pb-[64px] md:pb-0 ${mainPadding}`}>
-        {/* Top Utility Bar: Platform Mode Switcher + Scoped Search + Account Pill */}
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-[#F4F1EA]/95 backdrop-blur-sm px-4 md:px-6 py-3.5">
-          {/* Top-Left: Platform Modes */}
-          <nav
-            aria-label="Platform modes"
-            className="hidden lg:flex items-center gap-1 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] p-1 overflow-x-auto shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => onSelectPlatformMode('all')}
-              className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.04em] transition-colors ${
-                platformMode === 'all'
-                  ? 'bg-[#141517] text-[#FAF8F3]'
-                  : 'text-[#5C5E63] hover:text-[#141517]'
-              }`}
-            >
-              ALL
-            </button>
-            {PLATFORM_LIST.map((pl) => {
-              const active = platformMode === pl.id;
-              return (
-                <button
-                  key={pl.id}
-                  type="button"
-                  onClick={() => onSelectPlatformMode(pl.id)}
-                  title={pl.name}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tracking-[0.04em] transition-colors ${
-                    active
-                      ? 'bg-[#141517] text-[#FAF8F3]'
-                      : 'text-[#5C5E63] hover:text-[#141517]'
-                  }`}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: PLATFORM_DOT_COLORS[pl.id] }}
-                    aria-hidden="true"
-                  />
-                  <span>{pl.shortName}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Center: Scoped Search Pill */}
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className="flex-1 max-w-[460px] h-[40px] flex items-center justify-between gap-3 rounded-full bg-[#FAF8F3] border border-[#E7E2D8] pl-1.5 pr-3 text-left hover:border-[#C5BEB0] transition-colors"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#F5BCE0] text-[#141517] shrink-0">
-                <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span className="truncate text-[13px] text-[#75777E]">
-                Search problems, topics, similar…
-              </span>
-            </div>
-
-            <kbd className="hidden sm:inline rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-2 py-0.5 font-mono text-[10px] text-[#5C5E63]">
-              /
-            </kbd>
-          </button>
-
-          {/* Right: Single Refresh Button + Signed-in Account Chip (no duplicate profile/settings icons) */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onRefreshAll}
-              disabled={isRefreshing}
-              aria-label="Refresh data"
-              title="Sync & Refresh"
-              className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#141517] text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-50 transition-colors"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#F5BCE0]' : ''}`}
-                strokeWidth={1.6}
-              />
-            </button>
-
-            <div className="hidden sm:flex items-center gap-2 rounded-full border border-[#E7E2D8] bg-[#FAF8F3] pl-1.5 pr-3 py-1">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F5BCE0] font-mono text-[11px] font-semibold uppercase text-[#141517]">
-                {user.username.slice(0, 1)}
-              </span>
-              <span className="font-mono text-[11px] font-medium text-[#141517]">
-                @{user.username}
-              </span>
-            </div>
-          </div>
-        </header>
-
         {/* Main Content Canvas */}
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-6 pb-8">
+        <main
+          style={{ animationDelay: '120ms' }}
+          className="animate-rise-up flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-6 pt-5 md:pt-6 pb-8"
+        >
           {children}
         </main>
       </div>

@@ -1,30 +1,25 @@
 import { useState } from 'react';
 import {
-  ArrowDown,
   ArrowRight,
-  ArrowUp,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Eye,
-  EyeOff,
   GitCompareArrows,
   Plus,
-  SlidersHorizontal,
 } from 'lucide-react';
 import {
   SEED_PROBLEMS,
   type AnalyticsOverview,
   type AuthUser,
   type ConnectedProfile,
-  type DashboardSectionId,
   type RecommendationItem,
   type UpdatePreferencesInput,
   type UserPreferences,
 } from '@bakacodes/shared';
 import type { NavSection } from '../../components/layout/AppShell.js';
 import { PlatformDotLabel } from '../../components/icons/platforms/PlatformIcon.js';
+import { DashboardSkeleton } from '../../components/shared/Skeleton.js';
 import { DifficultyBadge } from '../../components/shared/StatusBadge.js';
 
 interface DashboardViewProps {
@@ -40,13 +35,6 @@ interface DashboardViewProps {
   onUpdatePreferences: (patch: UpdatePreferencesInput) => Promise<void>;
 }
 
-const SECTION_LABELS: Record<DashboardSectionId, string> = {
-  bento: '2×2 Metrics Bento',
-  queue: 'Recommended Queue',
-  calendar: 'Practice Days Calendar',
-  timeline: 'Recent Timeline',
-};
-
 export function DashboardView({
   user,
   platformMode,
@@ -57,48 +45,25 @@ export function DashboardView({
   isLoading,
   onNavigate,
   onInspectSimilar,
-  onUpdatePreferences,
+  onUpdatePreferences: _onUpdatePreferences,
 }: DashboardViewProps) {
   const [selectedQueueIdx, setSelectedQueueIdx] = useState(0);
   const [calendarOffset, setCalendarOffset] = useState(0);
-  const [customizing, setCustomizing] = useState(false);
 
   const weeklyGoal = preferences.weeklyGoal;
   const hiddenSet = new Set(preferences.hiddenSections);
-
-  const toggleSectionVisibility = (id: DashboardSectionId) => {
-    const next = hiddenSet.has(id)
-      ? preferences.hiddenSections.filter((s) => s !== id)
-      : [...preferences.hiddenSections, id];
-    void onUpdatePreferences({ hiddenSections: next });
-  };
-
-  const moveSection = (id: DashboardSectionId, direction: -1 | 1) => {
-    const order = [...preferences.sectionOrder];
-    const idx = order.indexOf(id);
-    if (idx === -1) return;
-    const target = idx + direction;
-    if (target < 0 || target >= order.length) return;
-    [order[idx], order[target]] = [order[target]!, order[idx]!];
-    void onUpdatePreferences({ sectionOrder: order });
-  };
+  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
 
   if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-8 space-y-5">
-          <div className="h-[180px] rounded-[20px] bg-[#FAF8F3] border border-[#E7E2D8] animate-pulse" />
-          <div className="h-[220px] rounded-[20px] bg-[#FAF8F3] border border-[#E7E2D8] animate-pulse" />
-        </div>
-        <div className="xl:col-span-4 h-[420px] rounded-[20px] bg-[#FAF8F3] border border-[#E7E2D8] animate-pulse" />
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
-  const scopedCatalogStarter =
-    platformMode === 'all'
-      ? SEED_PROBLEMS
-      : SEED_PROBLEMS.filter((p) => p.platformId === platformMode);
+  const connectedPlatformSet = new Set(profiles.map((p) => p.platformId));
+  const scopedCatalogStarter = (
+    connectedPlatformSet.size > 0
+      ? SEED_PROBLEMS.filter((p) => connectedPlatformSet.has(p.platformId))
+      : SEED_PROBLEMS
+  ).filter((p) => platformMode === 'all' || p.platformId === platformMode);
 
   const queueItems =
     recommendations.length > 0
@@ -165,11 +130,11 @@ export function DashboardView({
 
   return (
     <div className="space-y-4">
-      {/* Greeting Header + Customize Trigger */}
+      {/* Greeting Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.02em] text-[#141517]">
-            Welcome back, @{user.username}
+            Welcome back, {fullName || `@${user.username}`}
           </h1>
           <p className="mt-1 text-[13px] text-[#5C5E63]">
             {profiles.length === 0
@@ -181,88 +146,14 @@ export function DashboardView({
                 }`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCustomizing((c) => !c)}
-            className={`inline-flex h-[34px] items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition-colors ${
-              customizing
-                ? 'bg-[#141517] text-[#FAF8F3]'
-                : 'border border-[#DDD7CB] bg-[#FAF8F3] text-[#141517] hover:bg-[#EDE9E0]'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            Customize
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('analytics')}
-            className="text-[12px] font-medium text-[#141517] hover:underline px-2"
-          >
-            Show all…
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('analytics')}
+          className="text-[12px] font-medium text-[#141517] hover:underline px-2"
+        >
+          Show all…
+        </button>
       </div>
-
-      {/* Inline Dashboard Customizer Panel (persisted to D1) */}
-      {customizing && (
-        <section className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-semibold text-[#141517]">
-              Customize Your Dashboard (saved to your account)
-            </h2>
-            <span className="font-mono text-[11px] text-[#75777E]">
-              Toggle visibility & reorder
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {preferences.sectionOrder.map((secId, idx) => {
-              const hidden = hiddenSet.has(secId);
-              return (
-                <div
-                  key={secId}
-                  className="flex items-center justify-between gap-2 rounded-[14px] bg-[#EDE9E0] px-3 py-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleSectionVisibility(secId)}
-                    className="flex items-center gap-2 text-[12px] font-medium text-[#141517] truncate"
-                  >
-                    {hidden ? (
-                      <EyeOff className="h-3.5 w-3.5 text-[#75777E]" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5 text-[#141517]" />
-                    )}
-                    <span className={hidden ? 'line-through text-[#75777E]' : ''}>
-                      {SECTION_LABELS[secId]}
-                    </span>
-                  </button>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveSection(secId, -1)}
-                      aria-label={`Move ${SECTION_LABELS[secId]} up`}
-                      className="rounded p-1 text-[#4E5056] hover:bg-[#FAF8F3] disabled:opacity-30"
-                    >
-                      <ArrowUp className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === preferences.sectionOrder.length - 1}
-                      onClick={() => moveSection(secId, 1)}
-                      aria-label={`Move ${SECTION_LABELS[secId]} down`}
-                      className="rounded p-1 text-[#4E5056] hover:bg-[#FAF8F3] disabled:opacity-30"
-                    >
-                      <ArrowDown className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Main Center Column (8 Cols) */}
@@ -412,9 +303,26 @@ export function DashboardView({
                 />
               </svg>
             ) : (
-              <p className="mt-3 text-[11px] text-[#141517]/70">
-                Historical rating curve appears when a rated platform (e.g. Codeforces) is synced.
-              </p>
+              <div className="relative mt-3 h-[44px] flex items-center">
+                <svg
+                  viewBox="0 0 240 44"
+                  className="pointer-events-none w-full h-[44px] opacity-25"
+                  aria-hidden="true"
+                >
+                  <polyline
+                    fill="none"
+                    stroke="#141517"
+                    strokeWidth="2"
+                    strokeDasharray="4 3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points="2,34 40,28 80,31 120,21 160,24 200,14 238,9"
+                  />
+                </svg>
+                <p className="absolute inset-0 flex items-center text-[11px] font-medium text-[#141517]/80">
+                  No historical rating available
+                </p>
+              </div>
             )}
           </div>
 

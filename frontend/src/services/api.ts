@@ -5,9 +5,11 @@ import type {
   ConnectedProfile,
   PlatformDefinition,
   PlatformId,
+  PracticeSheetWithProgress,
   ProblemRecord,
   RecommendationItem,
   RevisionProblemItem,
+  SheetId,
   SimilarProblemMatch,
   UpdatePreferencesInput,
   UserPracticeLevel,
@@ -52,6 +54,7 @@ export interface AuthSessionResponse {
   user: AuthUser;
   token: string;
   preferences: UserPreferences;
+  isNewUser?: boolean;
 }
 
 export interface AuthMeResponse {
@@ -133,16 +136,16 @@ export interface RecommendationsResponse {
 export const api = {
   getHealth: () => request<HealthResponse>('/health'),
 
-  signup: (username: string, password: string) =>
-    request<AuthSessionResponse>('/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    }),
+  getGoogleAuthUrl: (mode: 'page' | 'popup' = 'page') => {
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : '';
+    return `${API_BASE}/auth/google/start?origin=${encodeURIComponent(origin)}&mode=${mode}`;
+  },
 
-  login: (username: string, password: string) =>
-    request<AuthSessionResponse>('/auth/login', {
+  exchangeGoogleCode: (code: string) =>
+    request<AuthSessionResponse>('/auth/google/exchange', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ code }),
     }),
 
   logout: () =>
@@ -151,6 +154,31 @@ export const api = {
     }),
 
   getMe: () => request<AuthMeResponse>('/auth/me'),
+
+  checkUsernameAvailable: (username: string) =>
+    request<{ available: boolean; reason?: string }>(
+      `/auth/username-available?username=${encodeURIComponent(username)}`
+    ),
+
+  completeProfile: (input: {
+    firstName: string;
+    lastName: string;
+    username: string;
+  }) =>
+    request<{ user: AuthUser }>('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+
+  completeOnboarding: () =>
+    request<{ user: AuthUser }>('/auth/onboarding-complete', {
+      method: 'POST',
+    }),
+
+  deleteAccount: () =>
+    request<{ deleted: boolean }>('/auth/account', {
+      method: 'DELETE',
+    }),
 
   updatePreferences: (patch: UpdatePreferencesInput) =>
     request<{ preferences: UserPreferences }>('/auth/preferences', {
@@ -161,6 +189,18 @@ export const api = {
   getPlatforms: () => request<{ platforms: PlatformDefinition[] }>('/platforms'),
 
   getProfiles: () => request<{ profiles: ConnectedProfile[] }>('/profiles'),
+
+  validateProfileHandle: (platformId: PlatformId, input: string) =>
+    request<{
+      valid: boolean;
+      handle?: string;
+      displayName?: string;
+      profileUrl?: string;
+      linkOnly?: boolean;
+      error?: string;
+    }>(
+      `/profiles/validate?platformId=${encodeURIComponent(platformId)}&input=${encodeURIComponent(input)}`
+    ),
 
   connectProfile: (platformId: PlatformId, username: string) =>
     request<{ profile: ConnectedProfile }>('/profiles', {
@@ -181,6 +221,7 @@ export const api = {
   getProblems: (params: {
     search?: string;
     platform?: string;
+    platforms?: string;
     difficulty?: string;
     topic?: string;
     dataStructure?: string;
@@ -200,6 +241,18 @@ export const api = {
 
   getSimilarProblems: (id: string) =>
     request<SimilarProblemsResponse>(`/problems/similar/${encodeURIComponent(id)}`),
+
+  getSheets: () =>
+    request<{ sheets: PracticeSheetWithProgress[] }>('/sheets'),
+
+  toggleSheetProgress: (sheetId: SheetId, problemKey: string, completed: boolean) =>
+    request<{ sheetId: SheetId; problemKey: string; completed: boolean }>(
+      '/sheets/progress',
+      {
+        method: 'POST',
+        body: JSON.stringify({ sheetId, problemKey, completed }),
+      }
+    ),
 
   getRecommendations: () => request<RecommendationsResponse>('/recommendations'),
 

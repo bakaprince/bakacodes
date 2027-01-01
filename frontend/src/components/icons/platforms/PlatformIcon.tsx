@@ -9,6 +9,15 @@ export const PLATFORM_DOT_COLORS: Record<PlatformId, string> = {
   hackerrank: '#059669',
 };
 
+export const PLATFORM_CARD_TINTS: Record<PlatformId, string> = {
+  leetcode: 'bg-[#F3D96B]/45 border-[#D97706]/30',
+  codeforces: 'bg-[#B9CBEF]/50 border-[#2563EB]/30',
+  codechef: 'bg-[#F4D5B8]/55 border-[#92400E]/25',
+  atcoder: 'bg-[#EDE9E0]/90 border-[#141517]/20',
+  geeksforgeeks: 'bg-[#AFC072]/40 border-[#16803C]/25',
+  hackerrank: 'bg-[#A7E3C6]/45 border-[#059669]/25',
+};
+
 export function PlatformGlyph({
   platformId,
   className = 'h-4 w-4',
@@ -28,17 +37,18 @@ export function PlatformGlyph({
     case 'leetcode':
       return (
         <svg
-          viewBox="0 0 16 16"
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="2.1"
           strokeLinecap="round"
           strokeLinejoin="round"
           className={className}
           aria-hidden="true"
         >
-          <path d="M9.5 3L4.5 8l5 5" />
-          <path d="M7.5 8h6" />
+          <path d="M13.5 4.5 7 11l6.5 6.5" />
+          <path d="M17.5 14.5a4.5 4.5 0 0 1-7.2 1.8l-2.3-2.3" />
+          <path d="M12.5 12h7" />
         </svg>
       );
     case 'atcoder':
@@ -60,31 +70,33 @@ export function PlatformGlyph({
     case 'codechef':
       return (
         <svg
-          viewBox="0 0 16 16"
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1.9"
           strokeLinecap="round"
+          strokeLinejoin="round"
           className={className}
           aria-hidden="true"
         >
-          <circle cx="8" cy="8" r="5" />
-          <path d="M6 7.5c.5-1 3.5-1 4 0" />
+          <path d="M7 15v3.5h10V15" />
+          <path d="M6.5 15a4 4 0 0 1-.8-7.7A4.5 4.5 0 0 1 12 4.5a4.5 4.5 0 0 1 6.3 2.8A4 4 0 0 1 17.5 15H6.5Z" />
         </svg>
       );
     case 'geeksforgeeks':
       return (
         <svg
-          viewBox="0 0 16 16"
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="2"
           strokeLinecap="round"
+          strokeLinejoin="round"
           className={className}
           aria-hidden="true"
         >
-          <path d="M6.5 5.5a2.5 2.5 0 100 5h1v-2H6" />
-          <path d="M9.5 5.5a2.5 2.5 0 110 5H8.5v-2H10" />
+          <path d="M10.5 9.5a3.5 3.5 0 1 0 0 5h1v-2.5H9" />
+          <path d="M13.5 9.5a3.5 3.5 0 1 1 0 5h-1v-2.5H15" />
         </svg>
       );
     case 'hackerrank':

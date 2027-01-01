@@ -8,14 +8,19 @@ import {
 } from 'lucide-react';
 import type {
   ConnectedProfile,
+  PlatformId,
   RecommendationItem,
   RevisionProblemItem,
   UserPracticeLevel,
 } from '@bakacodes/shared';
 import type { NavSection } from '../../components/layout/AppShell.js';
-import { PlatformDotLabel } from '../../components/icons/platforms/PlatformIcon.js';
+import {
+  PLATFORM_CARD_TINTS,
+  PlatformDotLabel,
+} from '../../components/icons/platforms/PlatformIcon.js';
 import { DifficultyBadge } from '../../components/shared/StatusBadge.js';
 import { IndexedHeader } from '../../components/shared/IndexedHeader.js';
+import { Skeleton } from '../../components/shared/Skeleton.js';
 
 interface RecommendationsViewProps {
   hasConnectedProfiles: boolean;
@@ -30,13 +35,6 @@ interface RecommendationsViewProps {
 
 type QueueTab = 'new' | 'revision';
 type GoalMode = 'balanced' | 'weak_topic' | 'next_technique' | 'cross_platform_bridge';
-
-const CARD_PASTEL: Record<RecommendationItem['category'], string> = {
-  weak_topic: 'bg-[#F3D96B]/45',
-  next_technique: 'bg-[#B9CBEF]/50',
-  difficulty_progression: 'bg-[#AFC072]/45',
-  cross_platform_bridge: 'bg-[#F5BCE0]/45',
-};
 
 export function RecommendationsView({
   hasConnectedProfiles,
@@ -53,8 +51,13 @@ export function RecommendationsView({
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center font-mono text-[12px] text-[#75777E]">
-        Evaluating profile signals…
+      <div className="space-y-4" aria-busy="true" aria-label="Loading recommendations">
+        <Skeleton className="h-[72px] rounded-[20px] bg-[#EDE9E0]" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-[188px] rounded-[20px] bg-[#EDE9E0]" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -179,8 +182,8 @@ export function RecommendationsView({
                 {displayList.map((rec) => (
                   <article
                     key={rec.problem.id}
-                    className={`rounded-[20px] border border-[#DDD7CB] p-4 sm:p-5 space-y-3 ${
-                      CARD_PASTEL[rec.category]
+                    className={`rounded-[20px] border p-4 sm:p-5 space-y-3 ${
+                      PLATFORM_CARD_TINTS[rec.problem.platformId as PlatformId]
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

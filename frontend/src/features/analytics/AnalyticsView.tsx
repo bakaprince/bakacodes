@@ -14,6 +14,7 @@ import type { AnalyticsOverview } from '@bakacodes/shared';
 import type { NavSection } from '../../components/layout/AppShell.js';
 import { PlatformDotLabel } from '../../components/icons/platforms/PlatformIcon.js';
 import { IndexedHeader } from '../../components/shared/IndexedHeader.js';
+import { Skeleton } from '../../components/shared/Skeleton.js';
 import { SegmentedProgressBar } from '../../components/shared/SegmentedProgressBar.js';
 import { HonestyPill } from '../../components/shared/HonestyPill.js';
 
@@ -30,8 +31,16 @@ export function AnalyticsView({
 }: AnalyticsViewProps) {
   if (isLoading) {
     return (
-      <div className="p-8 text-center font-mono text-[12px] text-[#75777E]">
-        Loading telemetry…
+      <div className="space-y-5" aria-busy="true" aria-label="Loading analytics">
+        <Skeleton className="h-[104px] rounded-[20px] bg-[#EDE9E0]" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Skeleton className="h-[320px] rounded-[20px] bg-[#EDE9E0]" />
+          <Skeleton className="h-[320px] rounded-[20px] bg-[#EDE9E0]" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <Skeleton className="lg:col-span-6 h-[240px] rounded-[20px] bg-[#EDE9E0]" />
+          <Skeleton className="lg:col-span-6 h-[240px] rounded-[20px] bg-[#EDE9E0]" />
+        </div>
       </div>
     );
   }
@@ -180,8 +189,41 @@ export function AnalyticsView({
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="h-60 bg-hatched-unsupported flex items-center justify-center rounded-[14px] border border-[#DDD7CB] p-4 text-center text-[12px] text-[#5C5E63]">
-              No historical contest rating series exposed by your connected platforms.
+            <div className="relative h-60 overflow-hidden rounded-[14px] border border-[#DDD7CB] bg-[#FAF8F3]/80 flex items-center justify-center p-4">
+              {/* Faint demo curve preview in background */}
+              <svg
+                viewBox="0 0 360 140"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="demoRatingFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#141517" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#141517" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 105 Q 45 90, 90 95 T 180 68 T 270 52 T 360 28 L 360 140 L 0 140 Z"
+                  fill="url(#demoRatingFill)"
+                />
+                <path
+                  d="M0 105 Q 45 90, 90 95 T 180 68 T 270 52 T 360 28"
+                  fill="none"
+                  stroke="#141517"
+                  strokeWidth="2.5"
+                  strokeDasharray="5 4"
+                />
+              </svg>
+
+              <div className="relative z-10 rounded-[14px] border border-[#DDD7CB] bg-[#FAF8F3]/95 px-4 py-3 text-center shadow-sm">
+                <p className="text-[13px] font-medium text-[#141517]">
+                  No historical rating available
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#5C5E63]">
+                  Sync a rated platform (e.g. Codeforces) to replace this preview with live history.
+                </p>
+              </div>
             </div>
           )}
         </section>
@@ -296,7 +338,17 @@ export function AnalyticsView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E7E2D8]">
-                {analytics.platformComparison.map((row) => (
+                {[...analytics.platformComparison]
+                  .sort((a, b) => {
+                    const solvedDiff = (b.solvedCount ?? -1) - (a.solvedCount ?? -1);
+                    if (solvedDiff !== 0) return solvedDiff;
+                    const ratingDiff = (b.rating ?? -1) - (a.rating ?? -1);
+                    if (ratingDiff !== 0) return ratingDiff;
+                    const maxDiff = (b.maxRating ?? -1) - (a.maxRating ?? -1);
+                    if (maxDiff !== 0) return maxDiff;
+                    return (b.contestCount ?? -1) - (a.contestCount ?? -1);
+                  })
+                  .map((row) => (
                   <tr key={`${row.platformId}-${row.username}`} className="hover:bg-[#EDE9E0]/60">
                     <td className="px-4 py-2.5">
                       <PlatformDotLabel platformId={row.platformId} />

@@ -1,0 +1,4 @@
+# Copy this file to backend/.dev.vars for local Google OAuth testing
+# (.dev.vars is gitignored — never commit real secrets)
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-client-secret

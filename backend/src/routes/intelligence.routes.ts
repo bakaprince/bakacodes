@@ -16,8 +16,13 @@ intelligenceRoutes.get('/recommendations', async (c) => {
   const user = c.get('user');
   const repo = new ProfileRepository(c.env.DB);
   const profiles = await repo.listProfiles(user.id);
-  const solvedState = extractUserSolvedState(profiles, SEED_PROBLEMS);
-  const recommendations = generateRecommendations(profiles, SEED_PROBLEMS, 8);
+  const connectedPlatforms = new Set(profiles.map((p) => p.platformId));
+  const scopedCatalog =
+    connectedPlatforms.size > 0
+      ? SEED_PROBLEMS.filter((p) => connectedPlatforms.has(p.platformId))
+      : SEED_PROBLEMS;
+  const solvedState = extractUserSolvedState(profiles, scopedCatalog);
+  const recommendations = generateRecommendations(profiles, scopedCatalog, 8);
 
   return ok(c, {
     hasConnectedProfiles: profiles.length > 0,

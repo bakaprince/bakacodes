@@ -4,4 +4,7 @@ export * from './types/api.js';
 export * from './constants/platforms.js';
 export * from './schemas/profile.schema.js';
 export * from './schemas/auth.schema.js';
+export * from './schemas/sheet.schema.js';
+export * from './schemas/extension.schema.js';
 export * from './data/problems.seed.js';
+export * from './data/sheets.seed.js';

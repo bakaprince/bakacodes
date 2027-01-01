@@ -14,17 +14,14 @@ export const ConnectProfileSchema = z.object({
   username: z
     .string()
     .trim()
-    .min(1, 'Username is required.')
-    .max(64, 'Username must be 64 characters or fewer.')
-    .regex(
-      /^[a-zA-Z0-9._-]+$/,
-      'Username may only contain letters, numbers, dots, underscores, and hyphens.'
-    ),
+    .min(1, 'Username or profile URL is required.')
+    .max(256, 'Input must be 256 characters or fewer.'),
 });
 
 export const ProblemFilterSchema = z.object({
   search: z.string().trim().max(120).optional(),
   platform: PlatformIdSchema.optional(),
+  platforms: z.string().trim().max(256).optional(),
   difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
   topic: z.string().trim().max(64).optional(),
   dataStructure: z.string().trim().max(64).optional(),

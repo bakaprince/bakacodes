@@ -1,63 +1,108 @@
-import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight, Lock, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { BakaLogo } from '../../components/icons/BakaLogo.js';
+import { AmbientBackground } from '../../components/shared/AmbientBackground.js';
+import { api } from '../../services/api.js';
 
 interface AuthViewProps {
-  onLogin: (username: string, password: string) => Promise<void>;
-  onSignup: (username: string, password: string) => Promise<void>;
+  initialError?: string | null;
+  isExchanging?: boolean;
 }
 
-export function AuthView({ onLogin, onSignup }: AuthViewProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+function GoogleMark() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
+export function AuthView({ initialError = null, isExchanging = false }: AuthViewProps) {
+  const [popupOpen, setPopupOpen] = useState(false);
+  const popupTimerRef = useRef<number | null>(null);
 
-    const trimmedUser = username.trim();
-    if (trimmedUser.length < 3) {
-      setError('Username must be at least 3 characters.');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      if (mode === 'login') {
-        await onLogin(trimmedUser, password);
-      } else {
-        await onSignup(trimmedUser, password);
+  useEffect(() => {
+    return () => {
+      if (popupTimerRef.current) {
+        window.clearInterval(popupTimerRef.current);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
-    } finally {
-      setIsSubmitting(false);
+    };
+  }, []);
+
+  const handleGoogleSignIn = () => {
+    const width = 480;
+    const height = 620;
+    const left = Math.max(0, window.screenX + (window.outerWidth - width) / 2);
+    const top = Math.max(0, window.screenY + (window.outerHeight - height) / 2);
+
+    const popup = window.open(
+      api.getGoogleAuthUrl('popup'),
+      'bakacodes-google-auth',
+      `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,location=yes,status=no`
+    );
+
+    if (!popup) {
+      // Fallback to full-page redirect if popup was blocked
+      window.location.replace(api.getGoogleAuthUrl('page'));
+      return;
     }
+
+    setPopupOpen(true);
+    popup.focus();
+
+    if (popupTimerRef.current) {
+      window.clearInterval(popupTimerRef.current);
+    }
+    popupTimerRef.current = window.setInterval(() => {
+      if (popup.closed) {
+        if (popupTimerRef.current) {
+          window.clearInterval(popupTimerRef.current);
+          popupTimerRef.current = null;
+        }
+        setPopupOpen(false);
+      }
+    }, 350);
   };
 
+  const busy = popupOpen || isExchanging;
+
   return (
-    <div className="min-h-screen bg-dot-matrix flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-[920px] grid grid-cols-1 md:grid-cols-12 rounded-[24px] overflow-hidden border border-[#DDD7CB] bg-[#FAF8F3] shadow-xl">
+    <div className="relative min-h-screen overflow-hidden bg-dot-matrix animate-drift-grid flex items-center justify-center p-4 sm:p-6">
+      <AmbientBackground />
+
+      <div className="animate-rise-up relative z-10 w-full max-w-[920px] grid grid-cols-1 md:grid-cols-12 rounded-[24px] overflow-hidden border border-[#DDD7CB] bg-[#FAF8F3] shadow-xl">
         {/* Left Obsidian Brand Panel */}
         <div className="md:col-span-5 bg-[#141517] text-[#FAF8F3] p-7 sm:p-8 flex flex-col justify-between gap-8">
           <div>
-            <span className="text-[22px] font-bold tracking-tight text-[#FAF8F3]">
-              bakacodes
-            </span>
-            <p className="mt-1 font-mono text-[11px] text-[#F5BCE0]">
+            <div className="flex items-center gap-2.5">
+              <BakaLogo size={32} />
+              <span className="text-[22px] font-bold tracking-tight text-[#FAF8F3]">
+                bakacodes
+              </span>
+            </div>
+            <p className="mt-2 font-mono text-[11px] text-[#F5BCE0]">
               ONE PLACE. EVERY PLATFORM.
             </p>
           </div>
 
           <div className="space-y-4">
             <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em]">
-              Your unified DSA command centre.
+              Your unified DSA hub.
             </h1>
             <p className="text-[13px] leading-[20px] text-[#8C8D92]">
               Connect your Codeforces, LeetCode, and AtCoder handles once. Every time
@@ -68,134 +113,55 @@ export function AuthView({ onLogin, onSignup }: AuthViewProps) {
 
           <div className="grid grid-cols-2 gap-2.5 text-[11px]">
             <div className="rounded-[12px] bg-[#F3D96B] p-3 text-[#141517]">
-              <p className="font-mono font-semibold">LIVE SYNC</p>
-              <p className="mt-0.5 text-[#141517]/80">Public handles only</p>
+              <p className="font-mono font-semibold">PATTERN FIRST</p>
+              <p className="mt-0.5 text-[#141517]/80">Master core DSA</p>
             </div>
             <div className="rounded-[12px] bg-[#F5BCE0] p-3 text-[#141517]">
-              <p className="font-mono font-semibold">CUSTOM</p>
-              <p className="mt-0.5 text-[#141517]/80">Saved per account</p>
+              <p className="font-mono font-semibold">DAILY GRIND</p>
+              <p className="mt-0.5 text-[#141517]/80">One AC closer</p>
             </div>
           </div>
         </div>
 
-        {/* Right Auth Form */}
+        {/* Right Sign-In Panel */}
         <div className="md:col-span-7 p-7 sm:p-9 flex flex-col justify-center">
-          <div className="flex items-center gap-2 rounded-full bg-[#EDE9E0] p-1 w-fit mb-6">
+          <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-[#141517]">
+            Welcome to BakaCodes
+          </h2>
+          <p className="mt-2 text-[13px] leading-[20px] text-[#5C5E63]">
+            Sign in with Google to open your coding hub, synced profiles, and
+            personalized practice queue.
+          </p>
+
+          {initialError && (
+            <div className="mt-5 flex items-start gap-2 rounded-[12px] border border-[#E6B8B8] bg-[#FCECEC] px-3.5 py-2.5 text-[12px] text-[#9E2B2B]">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{initialError}</span>
+            </div>
+          )}
+
+          <div className="mt-7">
             <button
               type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-              }}
-              className={`rounded-full px-4 py-1.5 text-[12px] font-medium transition-colors ${
-                mode === 'login'
-                  ? 'bg-[#141517] text-[#FAF8F3]'
-                  : 'text-[#4E5056] hover:text-[#141517]'
-              }`}
+              disabled={busy}
+              onClick={handleGoogleSignIn}
+              className="w-full rounded-full bg-[#141517] py-3.5 px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#232529] transition-colors flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
             >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setError(null);
-              }}
-              className={`rounded-full px-4 py-1.5 text-[12px] font-medium transition-colors ${
-                mode === 'signup'
-                  ? 'bg-[#141517] text-[#FAF8F3]'
-                  : 'text-[#4E5056] hover:text-[#141517]'
-              }`}
-            >
-              Create Account
+              <GoogleMark />
+              <span>
+                {isExchanging
+                  ? 'Signing you in…'
+                  : popupOpen
+                    ? 'Complete sign-in in popup…'
+                    : 'Continue with Google'}
+              </span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
-          <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#141517]">
-            {mode === 'login' ? 'Welcome back' : 'Create your BakaCodes account'}
-          </h2>
-          <p className="mt-1 text-[13px] text-[#5C5E63]">
-            {mode === 'login'
-              ? 'Sign in with your BakaCodes username and password.'
-              : 'Pick a username and password to save your coding profiles and dashboard.'}
+          <p className="mt-5 text-[12px] leading-[18px] text-[#75777E]">
+            No coding platform passwords needed — we only sync your public handles.
           </p>
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="auth-username"
-                className="block font-mono text-[11px] font-medium uppercase text-[#4E5056]"
-              >
-                Username
-              </label>
-              <div className="relative">
-                <User
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#75777E]"
-                  aria-hidden="true"
-                />
-                <input
-                  id="auth-username"
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. bakacoder"
-                  className="w-full h-[42px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] pl-10 pr-4 font-mono text-[13px] text-[#141517] placeholder:text-[#75777E]"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="auth-password"
-                className="block font-mono text-[11px] font-medium uppercase text-[#4E5056]"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#75777E]"
-                  aria-hidden="true"
-                />
-                <input
-                  id="auth-password"
-                  type="password"
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  className="w-full h-[42px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] pl-10 pr-4 text-[13px] text-[#141517] placeholder:text-[#75777E]"
-                />
-              </div>
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="flex items-center gap-2 rounded-[12px] border border-[#DC2626]/30 bg-[#FEE2E2] px-3.5 py-2.5 text-[12px] text-[#B91C1C]"
-              >
-                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full h-[42px] inline-flex items-center justify-center gap-2 rounded-full bg-[#141517] px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-50 transition-colors"
-            >
-              <span>
-                {isSubmitting
-                  ? mode === 'login'
-                    ? 'Signing in…'
-                    : 'Creating account…'
-                  : mode === 'login'
-                    ? 'Sign In'
-                    : 'Create Account & Continue'}
-              </span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
         </div>
       </div>
     </div>

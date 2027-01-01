@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  Download,
   ExternalLink,
   Minus,
-  Plus,
+  Puzzle,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
@@ -20,55 +21,45 @@ import { HonestyPill } from '../../components/shared/HonestyPill.js';
 interface ProfilesViewProps {
   platforms: PlatformDefinition[];
   profiles: ConnectedProfile[];
-  onConnect: (platformId: PlatformId, username: string) => Promise<void>;
+  onConnect?: (platformId: PlatformId, username: string) => Promise<void>;
   onSync: (id: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+}
+
+function resolveExtensionStoreTarget(): {
+  browserLabel: string;
+  storeUrl: string | null;
+} {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const firefoxUrl = import.meta.env.VITE_EXTENSION_FIREFOX_URL as string | undefined;
+  const edgeUrl = import.meta.env.VITE_EXTENSION_EDGE_URL as string | undefined;
+  const operaUrl = import.meta.env.VITE_EXTENSION_OPERA_URL as string | undefined;
+  const chromeUrl = import.meta.env.VITE_EXTENSION_CHROME_URL as string | undefined;
+
+  if (/Firefox\//i.test(ua)) {
+    return { browserLabel: 'Firefox', storeUrl: firefoxUrl?.trim() || null };
+  }
+  if (/Edg\//i.test(ua)) {
+    return { browserLabel: 'Microsoft Edge', storeUrl: edgeUrl?.trim() || null };
+  }
+  if (/OPR\//i.test(ua) || /Opera/i.test(ua)) {
+    return { browserLabel: 'Opera', storeUrl: operaUrl?.trim() || chromeUrl?.trim() || null };
+  }
+  return { browserLabel: 'Chrome', storeUrl: chromeUrl?.trim() || edgeUrl?.trim() || null };
 }
 
 export function ProfilesView({
   platforms,
   profiles,
-  onConnect,
   onSync,
   onDelete,
 }: ProfilesViewProps) {
-  const selectablePlatforms = platforms.filter((p) => p.supported || p.linkOnly);
-  const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>('codeforces');
-  const selectedPlatformDef = platforms.find((p) => p.id === selectedPlatform);
-  const isLinkOnlySelected = Boolean(
-    selectedPlatformDef && !selectedPlatformDef.supported && selectedPlatformDef.linkOnly
-  );
-  const [username, setUsername] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const [showExtensionInfo, setShowExtensionInfo] = useState(false);
+  const extensionTarget = resolveExtensionStoreTarget();
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setFormSuccess(null);
-
-    const trimmed = username.trim();
-    if (!trimmed) {
-      setFormError('Enter a public username or handle.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await onConnect(selectedPlatform, trimmed);
-      setUsername('');
-      setFormSuccess(`Validated and connected @${trimmed} on ${selectedPlatform}.`);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to connect profile.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleSync = async (id: string) => {
     setActionError(null);
@@ -101,101 +92,81 @@ export function ProfilesView({
   return (
     <div className="space-y-6">
       <section className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[16px] font-semibold text-[#141517]">
-              Connect Coding Profile
-            </h2>
-            <p className="mt-0.5 text-[13px] text-[#5C5E63]">
-              Public handles only — BakaCodes never requests platform passwords.
-            </p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#141517] text-[#F3D96B]">
+              <Puzzle className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[16px] font-semibold text-[#141517]">
+                  Download our extension to seamlessly sync across all profiles
+                </h2>
+                <span className="rounded-full bg-[#F3D96B] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#141517]">
+                  FREE · FIREFOX &amp; EDGE
+                </span>
+              </div>
+              <p className="mt-1 text-[13px] text-[#5C5E63]">
+                Sync your full LeetCode progress plus CodeChef, GeeksforGeeks, and
+                HackerRank stats directly from your browser — zero passwords required.
+              </p>
+            </div>
           </div>
-          <div className="font-mono text-[11px] text-[#75777E]">
-            {profiles.length} Connected · {syncedCount} Healthy · {errorCount} Error
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="font-mono text-[11px] text-[#75777E] mr-1">
+              {profiles.length} Connected · {syncedCount} Healthy · {errorCount} Error
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (extensionTarget.storeUrl) {
+                  window.open(extensionTarget.storeUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                  setShowExtensionInfo((v) => !v);
+                }
+              }}
+              className="inline-flex h-[38px] items-center gap-2 rounded-full bg-[#141517] px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] transition-colors cursor-pointer"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {extensionTarget.storeUrl
+                  ? `Get for ${extensionTarget.browserLabel}`
+                  : showExtensionInfo
+                    ? 'Hide Setup'
+                    : 'Get Extension'}
+              </span>
+            </button>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-          <div className="sm:w-48">
-            <label htmlFor="platform-select" className="sr-only">
-              Platform
-            </label>
-            <select
-              id="platform-select"
-              value={selectedPlatform}
-              onChange={(e) => setSelectedPlatform(e.target.value as PlatformId)}
-              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 text-[13px] text-[#141517]"
-            >
-              {selectablePlatforms.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}{p.linkOnly ? ' (Link Only)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex-1">
-            <label htmlFor="handle-input" className="sr-only">
-              Username or handle
-            </label>
-            <input
-              id="handle-input"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder={
-                selectedPlatform === 'codeforces'
-                  ? 'e.g. tourist'
-                  : selectedPlatform === 'leetcode'
-                    ? 'e.g. neetcode'
-                    : selectedPlatform === 'atcoder'
-                      ? 'e.g. chokudai'
-                      : 'Enter public handle'
-              }
-              className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 font-mono text-[13px] text-[#141517] placeholder:text-[#75777E]"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[#141517] px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-45 transition-colors"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            <span>
-              {isSubmitting
-                ? 'Saving…'
-                : isLinkOnlySelected
-                  ? 'Link Profile'
-                  : 'Connect Profile'}
-            </span>
-          </button>
-        </form>
-
-        {isLinkOnlySelected && (
-          <p className="text-[12px] text-[#5C5E63]">
-            {selectedPlatformDef?.name} will be saved as a linked profile with its direct
-            URL. Live stats are unavailable because there is no free public API.
-          </p>
-        )}
-
-        {formError && (
-          <div
-            role="alert"
-            className="flex items-center gap-2 rounded-[10px] border border-[#DC2626]/30 bg-[#FEE2E2] px-3 py-2 text-[12px] text-[#B91C1C]"
-          >
-            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{formError}</span>
-          </div>
-        )}
-
-        {formSuccess && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-[10px] border border-[#849B45]/40 bg-[#AFC072]/35 px-3 py-2 text-[12px] text-[#141517]"
-          >
-            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{formSuccess}</span>
+        {showExtensionInfo && (
+          <div className="animate-wipe-in rounded-[16px] border border-[#E5E0D5] bg-[#F4F1EA] p-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-[12px] text-[#4E5056]">
+            <div className="space-y-1.5">
+              <p className="font-semibold text-[#141517]">
+                Firefox &amp; Microsoft Edge (Manifest V3)
+              </p>
+              <p>
+                Built for 1-click install via Firefox Add-ons &amp; Microsoft Edge
+                Add-ons (free, \$0). Locally, you can load the{' '}
+                <code className="rounded bg-[#EDE9E0] px-1.5 py-0.5 font-mono text-[11px] text-[#141517]">
+                  extension/
+                </code>{' '}
+                folder in <code className="font-mono text-[11px]">about:debugging</code>{' '}
+                or <code className="font-mono text-[11px]">edge://extensions</code>.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <p className="font-semibold text-[#141517]">
+                How it works
+              </p>
+              <p>
+                1. Click <strong>Link from Open BakaCodes Tab</strong> in the extension popup.
+                <br />
+                2. Open your LeetCode Progress, CodeChef, GFG, or HackerRank profile and click{' '}
+                <strong>Sync Current Page</strong>.
+              </p>
+            </div>
           </div>
         )}
       </section>
@@ -219,7 +190,17 @@ export function ProfilesView({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {profiles.map((profile) => {
+            {[...profiles]
+              .sort((a, b) => {
+                const aSupported = platforms.find((pl) => pl.id === a.platformId)?.supported ? 1 : 0;
+                const bSupported = platforms.find((pl) => pl.id === b.platformId)?.supported ? 1 : 0;
+                if (bSupported !== aSupported) return bSupported - aSupported;
+                const solvedDiff =
+                  (b.statistics?.solvedCount ?? -1) - (a.statistics?.solvedCount ?? -1);
+                if (solvedDiff !== 0) return solvedDiff;
+                return (b.statistics?.rating ?? -1) - (a.statistics?.rating ?? -1);
+              })
+              .map((profile) => {
               const def = platforms.find((pl) => pl.id === profile.platformId);
               const caps = def?.capabilities;
 

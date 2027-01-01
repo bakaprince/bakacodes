@@ -2,7 +2,9 @@ import { Hono } from 'hono';
 import {
   buildPlatformProfileUrl,
   ConnectProfileSchema,
+  extractPlatformHandle,
   PLATFORM_REGISTRY,
+  PlatformIdSchema,
 } from '@bakacodes/shared';
 import type { Env } from '../types/env.js';
 import { ProfileRepository } from '../database/repositories/profile.repository.js';
@@ -22,6 +24,57 @@ profileRoutes.get('/', async (c) => {
   return ok(c, { profiles });
 });
 
+profileRoutes.get('/validate', async (c) => {
+  const platformParsed = PlatformIdSchema.safeParse(c.req.query('platformId'));
+  const rawInput = c.req.query('input') ?? '';
+
+  if (!platformParsed.success) {
+    return fail(c, 'VALIDATION_ERROR', 'Unsupported platform.', 400);
+  }
+
+  const platformId = platformParsed.data;
+  const extracted = extractPlatformHandle(platformId, rawInput);
+  if (!extracted.handle) {
+    return ok(c, {
+      valid: false,
+      error: extracted.error ?? 'Invalid username or profile URL.',
+    });
+  }
+
+  const handle = extracted.handle;
+  const platformDef = PLATFORM_REGISTRY[platformId];
+
+  if (!platformDef.supported && platformDef.linkOnly) {
+    return ok(c, {
+      valid: true,
+      handle,
+      profileUrl: buildPlatformProfileUrl(platformId, handle),
+      linkOnly: true,
+    });
+  }
+
+  try {
+    const adapter = getPlatformAdapter(platformId);
+    const snapshot = await adapter.fetchProfileSnapshot(handle);
+    return ok(c, {
+      valid: true,
+      handle: snapshot.username,
+      displayName: snapshot.displayName,
+      profileUrl: snapshot.profileUrl,
+    });
+  } catch (err) {
+    const message =
+      err instanceof PlatformAdapterError
+        ? err.message
+        : 'Could not verify this profile right now.';
+    return ok(c, {
+      valid: false,
+      handle,
+      error: message,
+    });
+  }
+});
+
 profileRoutes.post('/', async (c) => {
   let body: unknown;
   try {
@@ -37,7 +90,17 @@ profileRoutes.post('/', async (c) => {
   }
 
   const user = c.get('user');
-  const { platformId, username } = parsed.data;
+  const { platformId, username: rawUsername } = parsed.data;
+  const extracted = extractPlatformHandle(platformId, rawUsername);
+  if (!extracted.handle) {
+    return fail(
+      c,
+      'VALIDATION_ERROR',
+      extracted.error ?? 'Invalid username or profile URL.',
+      400
+    );
+  }
+  const username = extracted.handle;
   const repo = new ProfileRepository(c.env.DB);
 
   const existing = await repo.findByPlatformAndUsername(user.id, platformId, username);

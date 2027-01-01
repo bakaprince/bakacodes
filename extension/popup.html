@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BakaCodes Sync</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="card">
+      <header class="header">
+        <div class="brand">
+          <span class="logo">&lt;&bull;&gt;</span>
+          <span class="title">bakacodes</span>
+        </div>
+        <span id="conn-badge" class="badge badge-off">Not linked</span>
+      </header>
+
+      <section class="section">
+        <p id="page-status" class="muted">Detecting active tab…</p>
+        <button id="sync-btn" class="btn btn-primary" disabled>
+          Sync Current Page
+        </button>
+      </section>
+
+      <section class="section divider">
+        <button id="link-tab-btn" class="btn btn-secondary">
+          Link from Open BakaCodes Tab
+        </button>
+        <p class="hint">
+          Keep BakaCodes open in a tab (signed in), then click above once.
+        </p>
+      </section>
+
+      <div id="feedback" class="feedback hidden" role="status"></div>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

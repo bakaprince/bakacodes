@@ -46,9 +46,48 @@ export const UpdatePreferencesSchema = z.object({
 
 export type UpdatePreferencesInput = z.infer<typeof UpdatePreferencesSchema>;
 
+export const GoogleExchangeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(16, 'Invalid OAuth exchange code.')
+    .max(256, 'Invalid OAuth exchange code.'),
+});
+
+export type GoogleExchangeInput = z.infer<typeof GoogleExchangeSchema>;
+
+export const CompleteProfileSchema = z.object({
+  firstName: z
+    .string()
+    .trim()
+    .min(1, 'First name is required.')
+    .max(50, 'First name must be 50 characters or fewer.'),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, 'Last name is required.')
+    .max(50, 'Last name must be 50 characters or fewer.'),
+  username: z
+    .string()
+    .trim()
+    .min(3, 'Username must be at least 3 characters.')
+    .max(32, 'Username must be 32 characters or fewer.')
+    .regex(
+      /^[a-zA-Z0-9._-]+$/,
+      'Username may only contain letters, numbers, dots, underscores, and hyphens.'
+    ),
+});
+
+export type CompleteProfileInput = z.infer<typeof CompleteProfileSchema>;
+
 export interface AuthUser {
   id: string;
   username: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  onboardingCompleted?: boolean;
   createdAt: string;
 }
 

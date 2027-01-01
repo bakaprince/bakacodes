@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import {
   SEED_PROBLEMS,
+  type PlatformId,
   type ProblemRecord,
   type SimilarProblemMatch,
 } from '@bakacodes/shared';
@@ -10,15 +11,18 @@ import { PlatformDotLabel } from '../../components/icons/platforms/PlatformIcon.
 import { DifficultyBadge } from '../../components/shared/StatusBadge.js';
 import { PrecisionMatchRing } from '../../components/shared/PrecisionMatchRing.js';
 import { IndexedHeader } from '../../components/shared/IndexedHeader.js';
+import { Skeleton } from '../../components/shared/Skeleton.js';
 
 interface SimilarProblemsViewProps {
   selectedProblemId: string;
+  connectedPlatformIds: PlatformId[];
   solvedCatalogProblems: ProblemRecord[];
   onSelectProblem: (id: string) => void;
 }
 
 export function SimilarProblemsView({
   selectedProblemId,
+  connectedPlatformIds,
   solvedCatalogProblems,
   onSelectProblem,
 }: SimilarProblemsViewProps) {
@@ -68,6 +72,12 @@ export function SimilarProblemsView({
   }, [selectedProblemId]);
 
   const filteredMatches = (data?.matches ?? []).filter((m) => {
+    if (
+      connectedPlatformIds.length > 0 &&
+      !connectedPlatformIds.includes(m.problem.platformId)
+    ) {
+      return false;
+    }
     if (excludeSamePlatform && data?.source && m.problem.platformId === data.source.platformId) {
       return false;
     }
@@ -198,8 +208,13 @@ export function SimilarProblemsView({
       )}
 
       {isLoading ? (
-        <div className="p-8 text-center font-mono text-[12px] text-[#75777E]">
-          Computing structural similarity…
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start" aria-busy="true" aria-label="Computing similarity">
+          <div className="lg:col-span-7 space-y-2.5">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-[104px] rounded-[18px] bg-[#EDE9E0]" />
+            ))}
+          </div>
+          <Skeleton className="lg:col-span-5 h-[360px] rounded-[20px] bg-[#EDE9E0]" />
         </div>
       ) : filteredMatches.length === 0 ? (
         <div className="rounded-[20px] border border-[#DDD7CB] bg-[#FAF8F3] p-6 text-[13px] text-[#4E5056]">

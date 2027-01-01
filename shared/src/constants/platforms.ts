@@ -151,3 +151,87 @@ export function buildPlatformProfileUrl(
 }
 
 export const PLATFORM_LIST: PlatformDefinition[] = Object.values(PLATFORM_REGISTRY);
+
+const PLATFORM_DOMAINS: Record<PlatformId, string[]> = {
+  codeforces: ['codeforces.com', 'www.codeforces.com'],
+  leetcode: ['leetcode.com', 'www.leetcode.com'],
+  atcoder: ['atcoder.jp', 'www.atcoder.jp'],
+  codechef: ['codechef.com', 'www.codechef.com'],
+  geeksforgeeks: ['geeksforgeeks.org', 'www.geeksforgeeks.org', 'auth.geeksforgeeks.org'],
+  hackerrank: ['hackerrank.com', 'www.hackerrank.com'],
+};
+
+const HANDLE_REGEX = /^[a-zA-Z0-9._-]{1,64}$/;
+
+export function extractPlatformHandle(
+  platformId: PlatformId,
+  rawInput: string
+): { handle: string | null; error?: string } {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { handle: null, error: 'Please enter a username or profile URL.' };
+  }
+
+  const looksLikeUrl =
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.includes('/') ||
+    /\.(com|jp|org)\b/i.test(trimmed);
+
+  if (looksLikeUrl) {
+    let parsed: URL;
+    try {
+      parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    } catch {
+      return { handle: null, error: 'Please enter a valid profile URL or username.' };
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    const expectedDomains = PLATFORM_DOMAINS[platformId];
+    if (!expectedDomains.includes(host)) {
+      return {
+        handle: null,
+        error: `Please enter a valid ${PLATFORM_REGISTRY[platformId].name} URL or username.`,
+      };
+    }
+
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    let candidate: string | undefined;
+
+    switch (platformId) {
+      case 'codeforces':
+        candidate = segments[0] === 'profile' ? segments[1] : segments[0];
+        break;
+      case 'leetcode':
+        candidate = segments[0] === 'u' || segments[0] === 'profile' ? segments[1] : segments[0];
+        break;
+      case 'atcoder':
+      case 'codechef':
+        candidate = segments[0] === 'users' ? segments[1] : segments[0];
+        break;
+      case 'geeksforgeeks':
+        candidate = segments[0] === 'user' || segments[0] === 'profile' ? segments[1] : segments[0];
+        break;
+      case 'hackerrank':
+        candidate = segments[0] === 'profile' ? segments[1] : segments[0];
+        break;
+    }
+
+    const decoded = candidate ? decodeURIComponent(candidate).replace(/^@/, '').trim() : '';
+    if (!decoded || !HANDLE_REGEX.test(decoded)) {
+      return {
+        handle: null,
+        error: `Could not find a valid username in that ${PLATFORM_REGISTRY[platformId].name} URL.`,
+      };
+    }
+    return { handle: decoded };
+  }
+
+  const clean = trimmed.replace(/^@/, '');
+  if (!HANDLE_REGEX.test(clean)) {
+    return {
+      handle: null,
+      error: 'Usernames may only contain letters, numbers, dots, underscores, and hyphens.',
+    };
+  }
+  return { handle: clean };
+}
