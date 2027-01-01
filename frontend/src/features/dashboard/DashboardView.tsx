@@ -335,7 +335,7 @@ export function DashboardView({
                   <div
                     key={b.date}
                     title={`${b.date}: ${b.submissions} submissions`}
-                    className="flex-1 h-full rounded-full bg-[#141517]/12 flex items-end p-[2px]"
+                    className="flex-1 max-w-[26px] h-full rounded-full bg-[#141517]/12 flex items-end p-[2px]"
                   >
                     <div
                       className="w-full rounded-full bg-[#141517]"

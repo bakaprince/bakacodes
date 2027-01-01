@@ -300,35 +300,13 @@ export function AppShell({
           {renderNavGroup(toolsItems, 'Tools')}
         </nav>
 
-        {/* Bottom Status & Logout Footer */}
-        <div className="p-3 border-t border-[#242629] space-y-2">
-          <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#1E2023] px-3 py-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className={`h-2 w-2 rounded-full shrink-0 ${syncDotColor}`} />
-              {!collapsed && (
-                <span className="hidden xl:inline truncate font-mono text-[11px] text-[#FAF8F3]">
-                  @{user.username} · {profiles.length}
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={onRefreshAll}
-              disabled={isRefreshing}
-              aria-label="Refresh connected profiles"
-              className="text-[#8C8D92] hover:text-[#FAF8F3] disabled:opacity-40"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#F5BCE0]' : ''}`}
-              />
-            </button>
-          </div>
-
+        {/* Bottom Logout Footer (no duplicate @username or refresh icon) */}
+        <div className="p-3 border-t border-[#242629]">
           <button
             type="button"
             onClick={onLogout}
             title="Log out"
-            className="w-full flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-left text-[12px] text-[#8C8D92] hover:bg-[#1E2023] hover:text-[#FAF8F3]"
+            className="w-full flex items-center gap-3 rounded-[10px] px-3 py-2 text-left text-[13px] text-[#8C8D92] hover:bg-[#1E2023] hover:text-[#FAF8F3]"
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             {!collapsed && <span className="hidden xl:inline">Log out</span>}

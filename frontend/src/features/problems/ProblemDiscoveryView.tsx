@@ -336,7 +336,7 @@ export function ProblemDiscoveryView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="flex lg:hidden items-center gap-1 overflow-x-auto">
               {[
                 { id: '', label: 'All' },
                 { id: 'leetcode', label: 'LC' },
