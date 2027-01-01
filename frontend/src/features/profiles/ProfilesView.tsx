@@ -32,8 +32,12 @@ export function ProfilesView({
   onSync,
   onDelete,
 }: ProfilesViewProps) {
-  const supportedPlatforms = platforms.filter((p) => p.supported);
+  const selectablePlatforms = platforms.filter((p) => p.supported || p.linkOnly);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformId>('codeforces');
+  const selectedPlatformDef = platforms.find((p) => p.id === selectedPlatform);
+  const isLinkOnlySelected = Boolean(
+    selectedPlatformDef && !selectedPlatformDef.supported && selectedPlatformDef.linkOnly
+  );
   const [username, setUsername] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -122,9 +126,9 @@ export function ProfilesView({
               onChange={(e) => setSelectedPlatform(e.target.value as PlatformId)}
               className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 text-[13px] text-[#141517]"
             >
-              {supportedPlatforms.map((p) => (
+              {selectablePlatforms.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {p.name}{p.linkOnly ? ' (Link Only)' : ''}
                 </option>
               ))}
             </select>
@@ -144,7 +148,9 @@ export function ProfilesView({
                   ? 'e.g. tourist'
                   : selectedPlatform === 'leetcode'
                     ? 'e.g. neetcode'
-                    : 'e.g. chokudai'
+                    : selectedPlatform === 'atcoder'
+                      ? 'e.g. chokudai'
+                      : 'Enter public handle'
               }
               className="w-full h-[38px] rounded-full border border-[#DDD7CB] bg-[#F4F1EA] px-4 font-mono text-[13px] text-[#141517] placeholder:text-[#75777E]"
             />
@@ -156,9 +162,22 @@ export function ProfilesView({
             className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[#141517] px-5 text-[13px] font-medium text-[#FAF8F3] hover:bg-[#242629] disabled:opacity-45 transition-colors"
           >
             <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            <span>{isSubmitting ? 'Validating…' : 'Connect Profile'}</span>
+            <span>
+              {isSubmitting
+                ? 'Saving…'
+                : isLinkOnlySelected
+                  ? 'Link Profile'
+                  : 'Connect Profile'}
+            </span>
           </button>
         </form>
+
+        {isLinkOnlySelected && (
+          <p className="text-[12px] text-[#5C5E63]">
+            {selectedPlatformDef?.name} will be saved as a linked profile with its direct
+            URL. Live stats are unavailable because there is no free public API.
+          </p>
+        )}
 
         {formError && (
           <div
@@ -233,9 +252,11 @@ export function ProfilesView({
                         status={
                           syncingId === profile.id
                             ? 'syncing'
-                            : profile.connectionStatus === 'error'
-                              ? 'error'
-                              : profile.statistics?.freshness ?? 'unavailable'
+                            : profile.connectionStatus === 'linked'
+                              ? 'linked'
+                              : profile.connectionStatus === 'error'
+                                ? 'error'
+                                : profile.statistics?.freshness ?? 'unavailable'
                         }
                       />
                     </div>
@@ -309,20 +330,26 @@ export function ProfilesView({
                   </div>
 
                   <div className="flex items-center justify-between border-t border-[#E7E2D8] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => handleSync(profile.id)}
-                      disabled={syncingId === profile.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#141517] px-3.5 py-1.5 text-[12px] font-medium text-[#FAF8F3] disabled:opacity-45"
-                    >
-                      <RefreshCw
-                        className={`h-3.5 w-3.5 ${
-                          syncingId === profile.id ? 'animate-spin' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                      {syncingId === profile.id ? 'Syncing…' : 'Sync Now'}
-                    </button>
+                    {profile.connectionStatus === 'linked' ? (
+                      <span className="font-mono text-[11px] text-[#75777E]">
+                        Link only · No API sync
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSync(profile.id)}
+                        disabled={syncingId === profile.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#141517] px-3.5 py-1.5 text-[12px] font-medium text-[#FAF8F3] disabled:opacity-45"
+                      >
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 ${
+                            syncingId === profile.id ? 'animate-spin' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {syncingId === profile.id ? 'Syncing…' : 'Sync Now'}
+                      </button>
+                    )}
 
                     {confirmDeleteId === profile.id ? (
                       <div className="flex items-center gap-1.5">

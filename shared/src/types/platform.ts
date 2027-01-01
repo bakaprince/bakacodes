@@ -15,6 +15,7 @@ export type DataFreshness =
 
 export type ConnectionStatus =
   | 'connected'
+  | 'linked'
   | 'syncing'
   | 'stale'
   | 'error'
@@ -38,6 +39,7 @@ export interface PlatformDefinition {
   shortName: string;
   baseUrl: string;
   supported: boolean;
+  linkOnly: boolean;
   integrationMethod: string;
   limitationNote: string | null;
   capabilities: PlatformCapabilities;

@@ -1,5 +1,9 @@
 import { Hono } from 'hono';
-import { ConnectProfileSchema } from '@bakacodes/shared';
+import {
+  buildPlatformProfileUrl,
+  ConnectProfileSchema,
+  PLATFORM_REGISTRY,
+} from '@bakacodes/shared';
 import type { Env } from '../types/env.js';
 import { ProfileRepository } from '../database/repositories/profile.repository.js';
 import { getPlatformAdapter } from '../integrations/manager.js';
@@ -46,10 +50,24 @@ profileRoutes.post('/', async (c) => {
     );
   }
 
+  const platformDef = PLATFORM_REGISTRY[platformId];
+  const id = `prof-${crypto.randomUUID()}`;
+
+  if (!platformDef.supported && platformDef.linkOnly) {
+    const profileUrl = buildPlatformProfileUrl(platformId, username);
+    const profile = await repo.createLinkedProfile(
+      id,
+      user.id,
+      platformId,
+      username,
+      profileUrl
+    );
+    return ok(c, { profile }, 201);
+  }
+
   try {
     const adapter = getPlatformAdapter(platformId);
     const snapshot = await adapter.fetchProfileSnapshot(username);
-    const id = `prof-${crypto.randomUUID()}`;
     const profile = await repo.upsertProfileWithSnapshot(id, user.id, snapshot, false);
     return ok(c, { profile }, 201);
   } catch (err) {
@@ -76,6 +94,16 @@ profileRoutes.post('/:id/sync', async (c) => {
 
   if (!existing) {
     return fail(c, 'PROFILE_NOT_FOUND', 'Connected profile not found.', 404);
+  }
+
+  const platformDef = PLATFORM_REGISTRY[existing.platformId];
+  if (existing.connectionStatus === 'linked' || !platformDef.supported) {
+    return fail(
+      c,
+      'LINK_ONLY_PLATFORM',
+      `${platformDef.name} is saved as a linked profile only; live API sync is unsupported.`,
+      400
+    );
   }
 
   try {

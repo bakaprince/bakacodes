@@ -1,13 +1,24 @@
-import { AlertTriangle, Check, Clock, RefreshCw, Slash } from 'lucide-react';
+import { AlertTriangle, Check, Clock, Link2, RefreshCw, Slash } from 'lucide-react';
 import type { DataFreshness } from '@bakacodes/shared';
 
 interface HonestyPillProps {
-  status: DataFreshness | 'syncing' | 'error' | 'unsupported';
+  status: DataFreshness | 'syncing' | 'error' | 'unsupported' | 'linked';
   label?: string;
   tooltip?: string;
 }
 
 export function HonestyPill({ status, label, tooltip }: HonestyPillProps) {
+  if (status === 'linked') {
+    return (
+      <span
+        title={tooltip ?? 'Saved as a linked profile URL; live API stats unavailable.'}
+        className="inline-flex h-[22px] items-center gap-1 rounded-full border border-[#DDD7CB] bg-[#EDE9E0] px-2.5 font-mono text-[11px] font-medium text-[#4E5056]"
+      >
+        <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
+        <span>{label ?? 'Linked Only'}</span>
+      </span>
+    );
+  }
   if (status === 'unsupported') {
     return (
       <span

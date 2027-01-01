@@ -5,7 +5,7 @@ import {
   ArrowRight,
   Check,
   ExternalLink,
-  Slash,
+  Link2,
 } from 'lucide-react';
 import type {
   ConnectedProfile,
@@ -44,7 +44,7 @@ export function OnboardingWizard({
   const [isConnecting, setIsConnecting] = useState(false);
 
   const supported = platforms.filter((p) => p.supported);
-  const unsupported = platforms.filter((p) => !p.supported);
+  const linkOnlyPlatforms = platforms.filter((p) => !p.supported && p.linkOnly);
 
   const togglePlatform = (id: PlatformId) => {
     setSelectedPlatforms((prev) =>
@@ -156,16 +156,48 @@ export function OnboardingWizard({
               })}
             </div>
 
-            {unsupported.length > 0 && (
-              <div className="rounded-[14px] border border-dashed border-[#C5BEB0] bg-[#EDE9E0]/60 p-3.5 space-y-1.5">
+            {linkOnlyPlatforms.length > 0 && (
+              <div className="space-y-2">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#5C5E63]">
-                  <Slash className="h-3 w-3" aria-hidden="true" />
-                  <span>Currently Unsupported (No Free Public API)</span>
+                  <Link2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Link Profile Only (Direct URL · No Live API Stats)</span>
                 </div>
-                <p className="text-[12px] text-[#75777E]">
-                  {unsupported.map((u) => u.name).join(', ')} — excluded under BakaCodes ₹0
-                  and anti-scraping rules.
-                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {linkOnlyPlatforms.map((p) => {
+                    const selected = selectedPlatforms.includes(p.id);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => togglePlatform(p.id)}
+                        className={`rounded-[16px] border p-3.5 text-left transition-colors ${
+                          selected
+                            ? 'border-[#141517] bg-[#B9CBEF]'
+                            : 'border-dashed border-[#C5BEB0] bg-[#EDE9E0]/60 hover:bg-[#EDE9E0]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <PlatformGlyph platformId={p.id} className="h-4 w-4 text-[#141517]" />
+                          <span
+                            className={`flex h-5 w-5 items-center justify-center rounded-full ${
+                              selected
+                                ? 'bg-[#141517] text-[#FAF8F3]'
+                                : 'border border-[#C5BEB0] bg-[#FAF8F3]'
+                            }`}
+                          >
+                            {selected && <Check className="h-3 w-3" />}
+                          </span>
+                        </div>
+                        <p className="mt-2.5 text-[13px] font-semibold text-[#141517]">
+                          {p.name}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#4E5056]">
+                          Link only
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

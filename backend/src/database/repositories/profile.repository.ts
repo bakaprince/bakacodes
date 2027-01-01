@@ -248,6 +248,31 @@ export class ProfileRepository {
     return saved;
   }
 
+  async createLinkedProfile(
+    id: string,
+    userId: string,
+    platformId: PlatformId,
+    username: string,
+    profileUrl: string
+  ): Promise<ConnectedProfile> {
+    const now = new Date().toISOString();
+    await this.db
+      .prepare(
+        `INSERT INTO connected_profiles (
+          id, user_id, platform_id, username, display_name, profile_url, avatar_url,
+          connection_status, last_synced_at, last_error, is_demo, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'linked', NULL, NULL, 0, ?, ?)`
+      )
+      .bind(id, userId, platformId, username, username, profileUrl, now, now)
+      .run();
+
+    const saved = await this.getProfileById(id, userId);
+    if (!saved) {
+      throw new Error('Failed to load linked profile.');
+    }
+    return saved;
+  }
+
   async markSyncError(
     id: string,
     userId: string,

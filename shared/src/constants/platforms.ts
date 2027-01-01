@@ -7,6 +7,7 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     shortName: 'CF',
     baseUrl: 'https://codeforces.com',
     supported: true,
+    linkOnly: false,
     integrationMethod: 'Official public REST API (user.info, user.rating, user.status)',
     limitationNote: 'Solved count is derived from up to 1,000 most recent submissions via user.status.',
     capabilities: {
@@ -27,6 +28,7 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     shortName: 'LC',
     baseUrl: 'https://leetcode.com',
     supported: true,
+    linkOnly: false,
     integrationMethod: 'Public GraphQL endpoint (matchedUser, submitStats, userContestRanking)',
     limitationNote: 'Contest rating history is not exposed in full; only current contest summary and recent AC submissions are available.',
     capabilities: {
@@ -47,6 +49,7 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     shortName: 'AC',
     baseUrl: 'https://atcoder.jp',
     supported: true,
+    linkOnly: false,
     integrationMethod: 'Public Kenkoooo AtCoder Problems API (ac_rank, user/submissions)',
     limitationNote: 'Contest rating requires scraping atcoder.jp HTML; only verified AC count and recent submissions from Kenkoooo API are reported.',
     capabilities: {
@@ -67,8 +70,9 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     shortName: 'CC',
     baseUrl: 'https://www.codechef.com',
     supported: false,
-    integrationMethod: 'Unavailable without authenticated partner API or HTML scraping',
-    limitationNote: 'No free unauthenticated public API. Marked unsupported under BakaCodes ₹0 and anti-scraping rules.',
+    linkOnly: true,
+    integrationMethod: 'Linked profile URL only (no free unauthenticated public API)',
+    limitationNote: 'Saved as a linked profile handle; live statistics are unavailable under BakaCodes ₹0 and anti-scraping rules.',
     capabilities: {
       profile: false,
       rating: false,
@@ -87,8 +91,9 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     shortName: 'GFG',
     baseUrl: 'https://www.geeksforgeeks.org',
     supported: false,
-    integrationMethod: 'Unavailable without unofficial scraping',
-    limitationNote: 'No official public API for user statistics. Marked unsupported until a permitted public API is available.',
+    linkOnly: true,
+    integrationMethod: 'Linked profile URL only (no official public API)',
+    limitationNote: 'Saved as a linked profile handle; live statistics are unavailable until a permitted public API exists.',
     capabilities: {
       profile: false,
       rating: false,
@@ -107,8 +112,9 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     shortName: 'HR',
     baseUrl: 'https://www.hackerrank.com',
     supported: false,
-    integrationMethod: 'Unavailable without authenticated API',
-    limitationNote: 'No unauthenticated public profile statistics API.',
+    linkOnly: true,
+    integrationMethod: 'Linked profile URL only (no unauthenticated public stats API)',
+    limitationNote: 'Saved as a linked profile handle; live statistics are unavailable without authenticated API access.',
     capabilities: {
       profile: false,
       rating: false,
@@ -122,5 +128,26 @@ export const PLATFORM_REGISTRY: Record<PlatformId, PlatformDefinition> = {
     },
   },
 };
+
+export function buildPlatformProfileUrl(
+  platformId: PlatformId,
+  username: string
+): string {
+  const encoded = encodeURIComponent(username);
+  switch (platformId) {
+    case 'codeforces':
+      return `https://codeforces.com/profile/${encoded}`;
+    case 'leetcode':
+      return `https://leetcode.com/u/${encoded}/`;
+    case 'atcoder':
+      return `https://atcoder.jp/users/${encoded}`;
+    case 'codechef':
+      return `https://www.codechef.com/users/${encoded}`;
+    case 'geeksforgeeks':
+      return `https://www.geeksforgeeks.org/user/${encoded}/`;
+    case 'hackerrank':
+      return `https://www.hackerrank.com/profile/${encoded}`;
+  }
+}
 
 export const PLATFORM_LIST: PlatformDefinition[] = Object.values(PLATFORM_REGISTRY);
